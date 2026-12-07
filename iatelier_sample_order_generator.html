@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iAtelier Sample Order Generator</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- ExcelJS for styled .xlsx export -->
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    /* Custom scrollbar for smooth panel scrolling */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* Excel Sheet Preview Styling */
+    .excel-sheet {
+      font-family: Arial, Helvetica, sans-serif;
+      color: #000000;
+      background: #ffffff;
+    }
+    .excel-table th,
+    .excel-table td {
+      border: 1px solid #000000;
+      padding: 6px 8px;
+      vertical-align: middle;
+      word-break: break-word;
+    }
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #preview-document,
+      #preview-document * {
+        visibility: visible;
+      }
+      #preview-document {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        box-shadow: none !important;
+        border: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Header & Action Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          iA
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+            iAtelier Sample Order Generator
+          </h1>
+          <p class="text-xs text-slate-500">
+            Tạo phiếu đặt mẫu & xuất file Excel chuẩn biểu mẫu iAtelier
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="save-status" class="hidden sm:inline-flex items-center gap-1.5 text-xs text-emerald-600 bg-emerald-50 px-2.5 py-1.5 rounded-lg font-medium">
+          <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+          Đã lưu nháp tự động
+        </span>
+
+        <button
+          type="button"
+          onclick="fillSampleData()"
+          class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer"
+          title="Điền nhanh dữ liệu mẫu để kiểm tra"
+        >
+          <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+          <span>Điền dữ liệu mẫu</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="openResetModal()"
+          class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition cursor-pointer"
+          title="Xóa trắng form về mặc định"
+        >
+          <i data-lucide="rotate-ccw" class="w-4 h-4 text-slate-500"></i>
+          <span>Làm mới form</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="exportToExcel()"
+          id="export-btn"
+          class="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 rounded-xl shadow-sm transition cursor-pointer"
+        >
+          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+          <span>Xuất file Excel (.xlsx)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Tab Switcher (Visible only on screens < lg) -->
+  <div class="lg:hidden bg-white border-b border-slate-200 px-4 py-2 flex gap-2 sticky top-[65px] z-20">
+    <button
+      type="button"
+      id="tab-form-btn"
+      onclick="switchMobileTab('form')"
+      class="flex-1 py-2 text-xs font-semibold rounded-lg bg-slate-900 text-white transition"
+    >
+      1. Nhập thông tin
+    </button>
+    <button
+      type="button"
+      id="tab-preview-btn"
+      onclick="switchMobileTab('preview')"
+      class="flex-1 py-2 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 transition"
+    >
+      2. Xem trước biểu mẫu
+    </button>
+  </div>
+
+  <!-- Main Two-Column Workspace -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- LEFT COLUMN: INPUT FORM (5 cols on lg) -->
+    <div id="form-panel" class="lg:col-span-5 flex flex-col gap-5">
+
+      <!-- Section 1: General Information -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-4 pb-2.5 border-b border-slate-100">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-xs font-bold">1</span>
+            <h2 class="text-sm font-bold text-slate-900">Thông tin chung (General Info)</h2>
+          </div>
+          <span class="text-[11px] text-slate-400">Phần đầu phiếu</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <!-- Sample PO nbr. -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">
+              Sample PO nbr. <span class="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              id="input-po"
+              placeholder="VD: 26-001"
+              class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
+            />
+          </div>
+
+          <!-- Factory -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">
+              Factory <span class="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              id="input-factory"
+              placeholder="VD: VFM"
+              class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
+            />
+            <!-- Quick Factory Pills -->
+            <div class="flex flex-wrap gap-1 mt-1.5">
+              <button type="button" onclick="setFactory('VFM')" class="px-2 py-0.5 text-[11px] font-medium bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 rounded-md transition cursor-pointer">VFM</button>
+              <button type="button" onclick="setFactory('TPM')" class="px-2 py-0.5 text-[11px] font-medium bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 rounded-md transition cursor-pointer">TPM</button>
+              <button type="button" onclick="setFactory('EFS')" class="px-2 py-0.5 text-[11px] font-medium bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 rounded-md transition cursor-pointer">EFS</button>
+              <button type="button" onclick="setFactory('HY')" class="px-2 py-0.5 text-[11px] font-medium bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 rounded-md transition cursor-pointer">HY</button>
+              <button type="button" onclick="setFactory('WLH')" class="px-2 py-0.5 text-[11px] font-medium bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 rounded-md transition cursor-pointer">WLH</button>
+              <button type="button" onclick="setFactory('CT')" class="px-2 py-0.5 text-[11px] font-medium bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 rounded-md transition cursor-pointer">CT</button>
+            </div>
+          </div>
+
+          <!-- Project -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">
+              Project
+            </label>
+            <input
+              type="text"
+              id="input-project"
+              placeholder="VD: Williams-Sonoma / Details"
+              class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
+            />
+          </div>
+
+          <!-- Order day -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">
+              Order day
+            </label>
+            <input
+              type="date"
+              id="input-order-day"
+              class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
+            />
+          </div>
+
+          <!-- Attention -->
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">
+              Attention
+            </label>
+            <input
+              type="text"
+              id="input-attention"
+              placeholder="VD: Mr. Minh / Ms. Lan (Factory Team)"
+              class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
+            />
+          </div>
+
+          <!-- Person in charge -->
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">
+              Person in charge
+            </label>
+            <input
+              type="text"
+              id="input-pic"
+              class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Sample Items List -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b border-slate-100">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-xs font-bold">2</span>
+            <h2 class="text-sm font-bold text-slate-900">Danh sách mẫu (Sample Items)</h2>
+          </div>
+
+          <!-- Merge Finish & Material Toggle -->
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="toggle-merge-fm" class="sr-only peer" />
+            <div class="w-8 h-4.5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-blue-600 relative"></div>
+            <span class="text-[11px] font-medium text-slate-600">Gộp cột Finish & Material</span>
+          </label>
+        </div>
+
+        <!-- Dynamic Item Cards Container -->
+        <div id="items-form-container" class="flex flex-col gap-3">
+          <!-- Rendered by JS -->
+        </div>
+
+        <button
+          type="button"
+          onclick="addItem()"
+          class="mt-3 w-full py-2.5 px-4 border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/50 text-slate-600 hover:text-blue-700 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
+        >
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span>+ Thêm dòng mẫu</span>
+        </button>
+      </section>
+
+      <!-- Section 3: Remarks & Due Time -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-4 pb-2.5 border-b border-slate-100">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-red-50 text-red-600 flex items-center justify-center text-xs font-bold">3</span>
+            <h2 class="text-sm font-bold text-slate-900">Ghi chú & Thời hạn (Remarks & Due Time)</h2>
+          </div>
+          <span class="text-[11px] text-red-500 font-medium">Chữ đỏ trên phiếu</span>
+        </div>
+
+        <div class="flex flex-col gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">
+              Special Remark
+            </label>
+            <textarea
+              id="input-special-remark"
+              rows="2"
+              class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition"
+            ></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">
+                Chọn ngày hoàn thành (Due Date)
+              </label>
+              <input
+                type="date"
+                id="input-due-date-picker"
+                class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">
+                Nội dung câu DUE TIME (Sửa trực tiếp cả câu)
+              </label>
+              <textarea
+                id="input-due-sentence"
+                rows="2"
+                placeholder="VD: Please help arrange and complete by MM/DD/YYYY for review, thanks."
+                class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition"
+              ></textarea>
+            </div>
+          </div>
+
+          <div class="bg-red-50/70 border border-red-100 rounded-xl p-2.5 text-xs text-red-700">
+            <span class="font-semibold">Hiển thị trên phiếu:</span>
+            <span id="due-preview-hint" class="font-bold ml-1"></span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN: LIVE DOCUMENT PREVIEW (7 cols on lg) -->
+    <div id="preview-panel" class="hidden lg:block lg:col-span-7 lg:sticky lg:top-[76px]">
+      <div class="bg-slate-200/80 rounded-2xl p-3 sm:p-5 border border-slate-300/80">
+        <!-- Preview Toolbar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-white px-3 py-1.5 rounded-lg shadow-xs shrink-0">
+              <i data-lucide="eye" class="w-3.5 h-3.5 text-blue-600"></i>
+              Xem trước
+            </span>
+            <div class="flex items-center bg-white border border-slate-300 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 rounded-lg px-2.5 py-1 flex-1 min-w-[220px] max-w-[460px] shadow-xs">
+              <i data-lucide="file-edit" class="w-3.5 h-3.5 text-slate-400 mr-1.5 shrink-0"></i>
+              <input
+                type="text"
+                id="input-custom-filename"
+                placeholder="iAtelier Sample Order_26-xxx - Factory - Details"
+                class="w-full text-[11px] sm:text-xs font-mono text-slate-700 bg-transparent focus:outline-none"
+                title="Chỉnh sửa tên file Excel trước khi xuất"
+              />
+              <span class="text-[11px] font-mono text-slate-400 select-none ml-0.5">.xlsx</span>
+              <button
+                type="button"
+                id="btn-reset-filename"
+                onclick="resetCustomFilename()"
+                class="hidden ml-1.5 p-0.5 text-slate-400 hover:text-blue-600 rounded transition cursor-pointer shrink-0"
+                title="Khôi phục tên file tự động theo PO / Factory / Project"
+              >
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onclick="window.print()"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 rounded-lg shadow-xs transition cursor-pointer shrink-0"
+            title="In nhanh hoặc lưu PDF"
+          >
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span>In / PDF</span>
+          </button>
+        </div>
+
+        <!-- Horizontal scroll wrapper for mobile -->
+        <div class="overflow-x-auto pb-2">
+          <!-- THE ACTUAL DOCUMENT SHEET -->
+          <div id="preview-document" class="excel-sheet min-w-[780px] w-full bg-white shadow-lg border border-slate-300 p-6 sm:p-8 rounded-sm">
+
+            <!-- Company Letterhead with Logo Left & Center Text -->
+            <div class="flex items-center justify-between gap-4 mb-2">
+              <div class="shrink-0 pl-1">
+                <img id="preview-logo-img" alt="iAtelier Logo" class="h-14 w-auto object-contain" />
+              </div>
+              <div class="flex-1 text-center leading-tight">
+                <div class="font-bold text-[18px] tracking-wide uppercase">INTERNATIONAL ATELIER LIMITED</div>
+                <div class="text-[12px] uppercase mt-0.5">ROOMS 501-02 WILSON HOUSE</div>
+                <div class="text-[12px] uppercase">19-27 WYNDHAM STREET, CENTRAL, HONG KONG S.A.R.</div>
+              </div>
+            </div>
+
+            <!-- Horizontal Divider Line -->
+            <div class="border-t-2 border-black my-2"></div>
+
+            <!-- Document Title (Centered) -->
+            <div class="text-center font-bold text-[16px] my-2.5 tracking-tight">
+              <span id="doc-title">International Atelier Sample Order Nr.26-xxx Factory</span>
+            </div>
+
+            <!-- Office & Order Date Line (Centered, Bold, with bottom border) -->
+            <div class="text-center font-bold text-[12px] pb-1.5 mb-2.5 border-b border-black">
+              International Atelier Vietnam office <span id="doc-office-date" class="ml-3"></span>
+            </div>
+
+            <!-- Metadata Grid with Full Borders -->
+            <table class="excel-table w-full border-collapse text-[12px] mb-3.5">
+              <tbody>
+                <tr>
+                  <td class="font-bold w-[17%]">Factory:</td>
+                  <td id="doc-factory" class="w-[38%]"></td>
+                  <td class="font-bold w-[17%]">Sample PO nbr.:</td>
+                  <td id="doc-po" class="w-[28%]"></td>
+                </tr>
+                <tr>
+                  <td class="font-bold">Attention :</td>
+                  <td id="doc-attention"></td>
+                  <td class="font-bold">Project:</td>
+                  <td id="doc-project"></td>
+                </tr>
+                <tr>
+                  <td class="font-bold">Person in charge:</td>
+                  <td id="doc-pic"></td>
+                  <td class="font-bold">Order day :</td>
+                  <td id="doc-order-day"></td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- Main Sample Items Table -->
+            <table class="excel-table w-full border-collapse text-[12px]">
+              <thead>
+                <tr class="font-bold text-center bg-white">
+                  <th id="doc-col1-header" class="w-[9%]">No.</th>
+                  <th class="w-[27%]">Description</th>
+                  <th class="w-[11%]">Total Qty<br/>(PCS)</th>
+                  <th class="w-[15%]">Purpose</th>
+                  <th class="w-[13%]">Finish</th>
+                  <th class="w-[13%]">Material</th>
+                  <th class="w-[12%] text-[#FF0000]">NOTE</th>
+                </tr>
+              </thead>
+              <tbody id="doc-items-tbody">
+                <!-- Rows dynamically rendered -->
+              </tbody>
+              <tfoot>
+                <!-- Special Remark Row -->
+                <tr>
+                  <td colspan="2" class="font-bold text-[#FF0000] align-middle">
+                    Special Remark :
+                  </td>
+                  <td colspan="5" id="doc-special-remark" class="text-[#FF0000] whitespace-pre-line">
+                    PLEASE WORK TOGETHER WITH IATELIER TEAM FOR ANY TECHNICAL DETAILS.
+                  </td>
+                </tr>
+                <!-- DUE TIME Row -->
+                <tr>
+                  <td colspan="2" class="font-bold text-[#FF0000] align-middle">
+                    DUE TIME:
+                  </td>
+                  <td colspan="5" id="doc-due-time" class="font-bold text-[#FF0000] whitespace-pre-line">
+                    Please help arrange and complete by MM/DD/YYYY for review, thanks.
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Custom Confirmation Modal (No browser confirm/alert) -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200">
+      <div class="flex items-center gap-3 text-amber-600 mb-3">
+        <div class="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <h3 class="text-base font-bold text-slate-900">Làm mới toàn bộ form?</h3>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-600 mb-5 leading-relaxed">
+        Thao tác này sẽ xóa toàn bộ dữ liệu bạn đang nhập và đưa biểu mẫu về trạng thái trống mặc định.
+      </p>
+      <div class="flex justify-end gap-2">
+        <button
+          type="button"
+          onclick="closeResetModal()"
+          class="px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer"
+        >
+          Hủy bỏ
+        </button>
+        <button
+          type="button"
+          onclick="confirmResetForm()"
+          class="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl transition cursor-pointer"
+        >
+          Xóa & Làm mới
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // LOGO GENERATOR (EXACT iATELIER RED WORDMARK FOR PREVIEW & EXCELJS) & STATE
+    // =========================================================================
+    function generateLogoPngData() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 520;
+      canvas.height = 110;
+      const ctx = canvas.getContext('2d');
+
+      // White background
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Exact iAtelier red color (#D1231D) and clean bold sans-serif wordmark
+      ctx.fillStyle = '#D1231D';
+      ctx.font = 'bold 94px Arial, Helvetica, sans-serif';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText('iAtelier', 34, 88);
+
+      const dataUrl = canvas.toDataURL('image/png');
+      return new Promise((resolve) => {
+        canvas.toBlob(async (blob) => {
+          const arrayBuffer = await blob.arrayBuffer();
+          resolve({ dataUrl, arrayBuffer });
+        }, 'image/png');
+      });
+    }
+
+    let cachedLogoDataUrl = '';
+    const STORAGE_KEY = 'iatelier_sample_order_draft_v2';
+
+    const DEFAULT_STATE = {
+      po: '26-001',
+      factory: '',
+      attention: '',
+      pic: 'Mr. Max, Mr. Tor, Mr.Diep, Mr. Chau, Mr. Nick, Mr. Thin',
+      project: '',
+      orderDay: getTodayISO(),
+      mergeFinishMaterial: false,
+      customFilename: '',
+      specialRemark: 'PLEASE WORK TOGETHER WITH IATELIER TEAM FOR ANY TECHNICAL DETAILS.',
+      dueDate: '',
+      dueSentence: 'Please help arrange and complete by MM/DD/YYYY for review, thanks.',
+      items: [
+        {
+          id: createId(),
+          col1Type: 'No.',
+          sku: '',
+          description: '',
+          qty: '',
+          purpose: '',
+          finish: '',
+          material: '',
+          note: '-'
+        }
+      ]
+    };
+
+    let state = loadState();
+
+    // =========================================================================
+    // INITIALIZATION & EVENT BINDING
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+      const { dataUrl } = await generateLogoPngData();
+      cachedLogoDataUrl = dataUrl;
+      const previewLogo = document.getElementById('preview-logo-img');
+      if (previewLogo) {
+        previewLogo.src = cachedLogoDataUrl;
+      }
+      bindStaticInputs();
+      syncInputsFromState();
+      renderItemsForm();
+      updatePreview();
+    });
+
+    function createId() {
+      return 'item_' + Math.random().toString(36).substring(2, 9);
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDateMMDDYYYY(isoDate) {
+      if (!isoDate) return '';
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return isoDate;
+      return `${parts[1]}/${parts[2]}/${parts[0]}`;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          items: Array.isArray(parsed.items) && parsed.items.length > 0
+            ? parsed.items.map(it => ({
+                col1Type: 'No.',
+                sku: '',
+                ...it
+              }))
+            : structuredClone(DEFAULT_STATE.items)
+        };
+      } catch (e) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const statusEl = document.getElementById('save-status');
+        if (statusEl) {
+          statusEl.classList.remove('opacity-50');
+        }
+      } catch (e) {
+        // Ignore storage quota errors
+      }
+    }
+
+    function bindStaticInputs() {
+      const map = [
+        { id: 'input-po', key: 'po' },
+        { id: 'input-factory', key: 'factory' },
+        { id: 'input-attention', key: 'attention' },
+        { id: 'input-pic', key: 'pic' },
+        { id: 'input-project', key: 'project' },
+        { id: 'input-order-day', key: 'orderDay' },
+        { id: 'input-special-remark', key: 'specialRemark' },
+        { id: 'input-due-sentence', key: 'dueSentence' }
+      ];
+
+      map.forEach(({ id, key }) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('input', (e) => {
+          state[key] = e.target.value;
+          saveState();
+          updatePreview();
+        });
+      });
+
+      const dueDatePicker = document.getElementById('input-due-date-picker');
+      if (dueDatePicker) {
+        dueDatePicker.addEventListener('change', (e) => {
+          state.dueDate = e.target.value;
+          const formatted = formatDateMMDDYYYY(state.dueDate);
+          if (formatted) {
+            const current = state.dueSentence || '';
+            if (current.includes('MM/DD/YYYY')) {
+              state.dueSentence = current.replace('MM/DD/YYYY', formatted);
+            } else if (/\b\d{2}\/\d{2}\/\d{4}\b/.test(current)) {
+              state.dueSentence = current.replace(/\b\d{2}\/\d{2}\/\d{4}\b/, formatted);
+            } else if (current.includes('XXX')) {
+              state.dueSentence = current.replace('XXX', formatted);
+            } else {
+              state.dueSentence = `Please help arrange and complete by ${formatted} for review, thanks.`;
+            }
+            const sentenceEl = document.getElementById('input-due-sentence');
+            if (sentenceEl) sentenceEl.value = state.dueSentence;
+          }
+          saveState();
+          updatePreview();
+        });
+      }
+
+      const mergeToggle = document.getElementById('toggle-merge-fm');
+      if (mergeToggle) {
+        mergeToggle.addEventListener('change', (e) => {
+          state.mergeFinishMaterial = e.target.checked;
+          saveState();
+          renderItemsForm();
+          updatePreview();
+        });
+      }
+
+      const filenameInput = document.getElementById('input-custom-filename');
+      if (filenameInput) {
+        filenameInput.addEventListener('input', (e) => {
+          state.customFilename = e.target.value;
+          saveState();
+          updateFilenameResetButton();
+        });
+      }
+    }
+
+    function syncInputsFromState() {
+      document.getElementById('input-po').value = state.po || '';
+      document.getElementById('input-factory').value = state.factory || '';
+      document.getElementById('input-attention').value = state.attention || '';
+      document.getElementById('input-pic').value = state.pic || '';
+      document.getElementById('input-project').value = state.project || '';
+      document.getElementById('input-order-day').value = state.orderDay || '';
+      document.getElementById('input-special-remark').value = state.specialRemark || '';
+      document.getElementById('input-due-date-picker').value = state.dueDate || '';
+      document.getElementById('input-due-sentence').value = state.dueSentence || '';
+      document.getElementById('toggle-merge-fm').checked = Boolean(state.mergeFinishMaterial);
+      const filenameInput = document.getElementById('input-custom-filename');
+      if (filenameInput) {
+        filenameInput.value = state.customFilename || getDefaultBaseFilename();
+      }
+      updateFilenameResetButton();
+    }
+
+    function syncInputsFromState() {
+      document.getElementById('input-po').value = state.po || '';
+      document.getElementById('input-factory').value = state.factory || '';
+      document.getElementById('input-attention').value = state.attention || '';
+      document.getElementById('input-pic').value = state.pic || '';
+      document.getElementById('input-project').value = state.project || '';
+      document.getElementById('input-order-day').value = state.orderDay || '';
+      document.getElementById('input-special-remark').value = state.specialRemark || '';
+      document.getElementById('input-due-date-picker').value = state.dueDate || '';
+      document.getElementById('input-due-sentence').value = state.dueSentence || '';
+      document.getElementById('toggle-merge-fm').checked = Boolean(state.mergeFinishMaterial);
+    }
+
+    function setFactory(name) {
+      state.factory = name;
+      document.getElementById('input-factory').value = name;
+      saveState();
+      updatePreview();
+    }
+
+    // =========================================================================
+    // DYNAMIC ITEMS MANAGEMENT
+    // =========================================================================
+    function addItem() {
+      state.items.push({
+        id: createId(),
+        col1Type: 'No.',
+        sku: '',
+        description: '',
+        qty: '',
+        purpose: '',
+        finish: '',
+        material: '',
+        note: '-'
+      });
+      saveState();
+      renderItemsForm();
+      updatePreview();
+    }
+
+    function removeItem(id) {
+      if (state.items.length <= 1) {
+        showToast('Phiếu cần giữ lại ít nhất 1 dòng mẫu.', 'warning');
+        return;
+      }
+      state.items = state.items.filter((item) => item.id !== id);
+      saveState();
+      renderItemsForm();
+      updatePreview();
+    }
+
+    function moveItem(index, direction) {
+      const target = index + direction;
+      if (target < 0 || target >= state.items.length) return;
+      const temp = state.items[index];
+      state.items[index] = state.items[target];
+      state.items[target] = temp;
+      saveState();
+      renderItemsForm();
+      updatePreview();
+    }
+
+    function updateItemField(id, field, value) {
+      const item = state.items.find((it) => it.id === id);
+      if (!item) return;
+      item[field] = value;
+      saveState();
+      if (field === 'col1Type') {
+        renderItemsForm();
+      }
+      updatePreview();
+    }
+
+    function renderItemsForm() {
+      const container = document.getElementById('items-form-container');
+      container.innerHTML = '';
+
+      state.items.forEach((item, idx) => {
+        const isMerged = state.mergeFinishMaterial;
+        const isSku = item.col1Type === 'SKU';
+        const card = document.createElement('div');
+        card.className = 'p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 hover:border-slate-300 transition relative';
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-2.5 pb-2 border-b border-slate-200/70">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-md bg-slate-800 text-white text-xs font-bold">
+                Dòng #${idx + 1}
+              </span>
+              <select
+                onchange="updateItemField('${item.id}', 'col1Type', this.value)"
+                class="px-2 py-1 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500 cursor-pointer"
+                title="Chọn kiểu hiển thị cột đầu tiên"
+              >
+                <option value="No." ${!isSku ? 'selected' : ''}>Cột 1: No. (${idx + 1})</option>
+                <option value="SKU" ${isSku ? 'selected' : ''}>Cột 1: SKU</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-1">
+              <button
+                type="button"
+                onclick="moveItem(${idx}, -1)"
+                ${idx === 0 ? 'disabled' : ''}
+                class="p-1 text-slate-500 hover:text-slate-800 disabled:opacity-30 rounded-lg hover:bg-slate-200/70 transition cursor-pointer"
+                title="Di chuyển lên"
+              >
+                <i data-lucide="chevron-up" class="w-4 h-4"></i>
+              </button>
+              <button
+                type="button"
+                onclick="moveItem(${idx}, 1)"
+                ${idx === state.items.length - 1 ? 'disabled' : ''}
+                class="p-1 text-slate-500 hover:text-slate-800 disabled:opacity-30 rounded-lg hover:bg-slate-200/70 transition cursor-pointer"
+                title="Di chuyển xuống"
+              >
+                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+              </button>
+              <button
+                type="button"
+                onclick="removeItem('${item.id}')"
+                class="p-1 text-red-500 hover:text-red-700 rounded-lg hover:bg-red-50 transition ml-1 cursor-pointer"
+                title="Xóa dòng này"
+              >
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            ${isSku ? `
+              <div class="sm:col-span-4">
+                <label class="block text-[11px] font-semibold text-blue-700 mb-1">Mã SKU</label>
+                <input
+                  type="text"
+                  value="${escapeHtml(item.sku)}"
+                  oninput="updateItemField('${item.id}', 'sku', this.value)"
+                  placeholder="VD: IA-CH-204"
+                  class="w-full px-2.5 py-1.5 text-xs sm:text-sm bg-white border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-medium"
+                />
+              </div>
+              <div class="sm:col-span-8">
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Description (Tên / Mô tả mẫu)</label>
+                <textarea
+                  rows="2"
+                  oninput="updateItemField('${item.id}', 'description', this.value)"
+                  placeholder="VD: Dining Chair - Oak Frame & Boucle Seat (550x580x780mm)"
+                  class="w-full px-2.5 py-1.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                >${escapeHtml(item.description)}</textarea>
+              </div>
+            ` : `
+              <div class="sm:col-span-12">
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Description (Tên / Mô tả mẫu)</label>
+                <textarea
+                  rows="2"
+                  oninput="updateItemField('${item.id}', 'description', this.value)"
+                  placeholder="VD: Dining Chair - Oak Frame & Boucle Seat (550x580x780mm)"
+                  class="w-full px-2.5 py-1.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                >${escapeHtml(item.description)}</textarea>
+              </div>
+            `}
+
+            <div class="sm:col-span-4">
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Total Qty (PCS)</label>
+              <input
+                type="number"
+                min="0"
+                value="${escapeHtml(item.qty)}"
+                oninput="updateItemField('${item.id}', 'qty', this.value)"
+                placeholder="VD: 2"
+                class="w-full px-2.5 py-1.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-semibold text-red-600"
+              />
+            </div>
+
+            <div class="sm:col-span-8">
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Purpose (Hỗ trợ Enter xuống dòng)</label>
+              <textarea
+                rows="2"
+                oninput="updateItemField('${item.id}', 'purpose', this.value)"
+                placeholder="VD: Proto Sample&#10;Client Review"
+                class="w-full px-2.5 py-1.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+              >${escapeHtml(item.purpose)}</textarea>
+            </div>
+
+            ${isMerged ? `
+              <div class="sm:col-span-8">
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Finish & Material (Đã gộp cột)</label>
+                <input
+                  type="text"
+                  value="${escapeHtml(item.finish)}"
+                  oninput="updateItemField('${item.id}', 'finish', this.value)"
+                  placeholder="VD: Natural Oak PU / Solid White Oak + Fabric"
+                  class="w-full px-2.5 py-1.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                />
+              </div>
+            ` : `
+              <div class="sm:col-span-4">
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Finish</label>
+                <input
+                  type="text"
+                  value="${escapeHtml(item.finish)}"
+                  oninput="updateItemField('${item.id}', 'finish', this.value)"
+                  placeholder="VD: Natural Oak"
+                  class="w-full px-2.5 py-1.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                />
+              </div>
+              <div class="sm:col-span-4">
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Material</label>
+                <input
+                  type="text"
+                  value="${escapeHtml(item.material)}"
+                  oninput="updateItemField('${item.id}', 'material', this.value)"
+                  placeholder="VD: Solid Oak"
+                  class="w-full px-2.5 py-1.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                />
+              </div>
+            `}
+
+            <div class="sm:col-span-4">
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">NOTE</label>
+              <input
+                type="text"
+                value="${escapeHtml(item.note)}"
+                oninput="updateItemField('${item.id}', 'note', this.value)"
+                placeholder="-"
+                class="w-full px-2.5 py-1.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+              />
+            </div>
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // =========================================================================
+    // LIVE DOCUMENT PREVIEW SYNC
+    // =========================================================================
+    function getDefaultBaseFilename() {
+      const poDisplay = state.po.trim() || '26-xxx';
+      const factoryDisplay = state.factory.trim() || 'Factory';
+      const projectDisplay = state.project.trim() || 'Details';
+      return sanitizeFilename(`iAtelier Sample Order_${poDisplay} - ${factoryDisplay} - ${projectDisplay}`);
+    }
+
+    function getFinalExportFilename() {
+      const rawCustom = (state.customFilename || '').trim();
+      const baseName = rawCustom ? sanitizeFilename(rawCustom.replace(/\.xlsx$/i, '')) : getDefaultBaseFilename();
+      return `${baseName || getDefaultBaseFilename()}.xlsx`;
+    }
+
+    function updateFilenameResetButton() {
+      const resetBtn = document.getElementById('btn-reset-filename');
+      if (!resetBtn) return;
+      if ((state.customFilename || '').trim() !== '') {
+        resetBtn.classList.remove('hidden');
+      } else {
+        resetBtn.classList.add('hidden');
+      }
+    }
+
+    function resetCustomFilename() {
+      state.customFilename = '';
+      const filenameInput = document.getElementById('input-custom-filename');
+      if (filenameInput) {
+        filenameInput.value = getDefaultBaseFilename();
+      }
+      saveState();
+      updateFilenameResetButton();
+      showToast('Đã khôi phục tên file tự động.', 'info');
+    }
+
+    function updatePreview() {
+      const poDisplay = state.po.trim() || '26-xxx';
+      const factoryDisplay = state.factory.trim() || 'Factory';
+      const orderDayFormatted = formatDateMMDDYYYY(state.orderDay) || 'MM/DD/YYYY';
+
+      // Title & Office Date
+      document.getElementById('doc-title').textContent =
+        `International Atelier Sample Order Nr.${poDisplay} ${factoryDisplay}`;
+      document.getElementById('doc-office-date').textContent = orderDayFormatted;
+
+      // Filename input sync (auto-updates unless user typed a custom name)
+      const filenameInput = document.getElementById('input-custom-filename');
+      if (filenameInput && !(state.customFilename || '').trim()) {
+        filenameInput.value = getDefaultBaseFilename();
+      }
+      updateFilenameResetButton();
+
+      // Metadata Table
+      document.getElementById('doc-factory').textContent = state.factory;
+      document.getElementById('doc-po').textContent = state.po;
+      document.getElementById('doc-attention').textContent = state.attention;
+      document.getElementById('doc-project').textContent = state.project;
+      document.getElementById('doc-pic').textContent = state.pic;
+      document.getElementById('doc-order-day').textContent = formatDateMMDDYYYY(state.orderDay);
+
+      // Column 1 Header (No. or SKU if any item uses SKU)
+      const hasAnySku = state.items.some((it) => it.col1Type === 'SKU');
+      document.getElementById('doc-col1-header').textContent = hasAnySku ? 'No. / SKU' : 'No.';
+
+      // Items Table Body
+      const tbody = document.getElementById('doc-items-tbody');
+      tbody.innerHTML = '';
+
+      state.items.forEach((item, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'text-center';
+
+        const col1Val = item.col1Type === 'SKU' ? (item.sku || '') : String(idx + 1);
+
+        const finishMaterialHtml = state.mergeFinishMaterial
+          ? `<td colspan="2" class="bg-white text-center whitespace-pre-line" style="font-family: 'Times New Roman', serif; font-size: 13px;">${escapeHtml(item.finish)}</td>`
+          : `<td class="text-center whitespace-pre-line" style="font-family: 'Times New Roman', serif; font-size: 13px;">${escapeHtml(item.finish)}</td>
+             <td class="text-center whitespace-pre-line" style="font-family: 'Times New Roman', serif; font-size: 13px;">${escapeHtml(item.material)}</td>`;
+
+        tr.innerHTML = `
+          <td class="font-bold" style="font-family: 'Times New Roman', serif; font-size: 13px;">${escapeHtml(col1Val)}</td>
+          <td class="font-bold text-left whitespace-pre-line" style="font-family: 'Times New Roman', serif; font-size: 13px;">${escapeHtml(item.description)}</td>
+          <td class="font-bold text-[#FF0000]" style="font-family: 'Times New Roman', serif; font-size: 15px;">${escapeHtml(item.qty)}</td>
+          <td class="font-bold whitespace-pre-line" style="font-family: 'Times New Roman', serif; font-size: 13px;">${escapeHtml(item.purpose)}</td>
+          ${finishMaterialHtml}
+          <td class="whitespace-pre-line" style="font-family: 'Times New Roman', serif; font-size: 12px;">${escapeHtml(item.note || '-')}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Remarks & Due Time
+      document.getElementById('doc-special-remark').textContent = state.specialRemark;
+      const dueSentenceText = state.dueSentence.trim() || 'Please help arrange and complete by MM/DD/YYYY for review, thanks.';
+      document.getElementById('doc-due-time').textContent = dueSentenceText;
+      document.getElementById('due-preview-hint').textContent = dueSentenceText;
+    }
+
+    function sanitizeFilename(name) {
+      return name.replace(/[\\/:*?"<>|]/g, '_');
+    }
+
+    // =========================================================================
+    // SAMPLE DATA & RESET ACTIONS
+    // =========================================================================
+    function fillSampleData() {
+      const today = getTodayISO();
+      const nextWeek = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000);
+      const dueISO = `${nextWeek.getFullYear()}-${String(nextWeek.getMonth() + 1).padStart(2, '0')}-${String(nextWeek.getDate()).padStart(2, '0')}`;
+      const dueFormatted = formatDateMMDDYYYY(dueISO);
+
+      state = {
+        po: '26-014',
+        factory: 'VFM',
+        attention: 'Mr. Minh / Ms. Lan (Sample Dept.)',
+        pic: 'Mr. Max, Mr. Tor, Mr.Diep, Mr. Chau, Mr. Nick, Mr. Thin',
+        project: 'Williams-Sonoma / Details',
+        orderDay: today,
+        mergeFinishMaterial: false,
+        customFilename: '',
+        specialRemark: 'PLEASE WORK TOGETHER WITH IATELIER TEAM FOR ANY TECHNICAL DETAILS.',
+        dueDate: dueISO,
+        dueSentence: `Please help arrange and complete by ${dueFormatted} for review, thanks.`,
+        items: [
+          {
+            id: createId(),
+            col1Type: 'SKU',
+            sku: 'IA-DC-102',
+            description: 'Soren Dining Chair - Solid White Oak Frame, Curved Backrest (W540 x D560 x H790 mm)',
+            qty: '2',
+            purpose: 'Proto Sample\nClient Review',
+            finish: 'Natural Oak Matte PU',
+            material: 'Solid White Oak + Boucle Fabric',
+            note: 'Follow approved color panel #CP-2603'
+          },
+          {
+            id: createId(),
+            col1Type: 'No.',
+            sku: '',
+            description: 'Round Side Table - Pedestal Base with Chamfered Top (Dia 450 x H520 mm)',
+            qty: '1',
+            purpose: 'Color & Finish Approval',
+            finish: 'Smoked Walnut',
+            material: 'Ash Veneer + Solid Ash',
+            note: '-'
+          }
+        ]
+      };
+
+      saveState();
+      syncInputsFromState();
+      renderItemsForm();
+      updatePreview();
+      showToast('Đã điền dữ liệu mẫu thành công!', 'success');
+    }
+
+    function openResetModal() {
+      const modal = document.getElementById('reset-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById('reset-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmResetForm() {
+      state = structuredClone(DEFAULT_STATE);
+      state.orderDay = getTodayISO();
+      state.items[0].id = createId();
+      saveState();
+      syncInputsFromState();
+      renderItemsForm();
+      updatePreview();
+      closeResetModal();
+      showToast('Đã làm mới toàn bộ biểu mẫu.', 'info');
+    }
+
+    // =========================================================================
+    // MOBILE TAB SWITCHER
+    // =========================================================================
+    function switchMobileTab(tab) {
+      const formPanel = document.getElementById('form-panel');
+      const previewPanel = document.getElementById('preview-panel');
+      const formBtn = document.getElementById('tab-form-btn');
+      const previewBtn = document.getElementById('tab-preview-btn');
+
+      if (tab === 'form') {
+        formPanel.classList.remove('hidden');
+        previewPanel.classList.add('hidden');
+        formBtn.className = 'flex-1 py-2 text-xs font-semibold rounded-lg bg-slate-900 text-white transition';
+        previewBtn.className = 'flex-1 py-2 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 transition';
+      } else {
+        formPanel.classList.add('hidden');
+        previewPanel.classList.remove('hidden');
+        previewBtn.className = 'flex-1 py-2 text-xs font-semibold rounded-lg bg-slate-900 text-white transition';
+        formBtn.className = 'flex-1 py-2 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 transition';
+        updatePreview();
+      }
+    }
+
+    // =========================================================================
+    // TOAST NOTIFICATION HELPER
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+
+      const styles = {
+        success: 'bg-emerald-600 text-white',
+        warning: 'bg-amber-600 text-white',
+        error: 'bg-red-600 text-white',
+        info: 'bg-slate-800 text-white'
+      };
+
+      toast.className = `${styles[type] || styles.info} px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 pointer-events-auto transition-all duration-300 transform translate-y-2 opacity-0`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // =========================================================================
+    // EXCEL (.XLSX) EXPORT USING EXCELJS (EXACT iATELIER TEMPLATE LAYOUT)
+    // =========================================================================
+    async function exportToExcel() {
+      const btn = document.getElementById('export-btn');
+      const originalHtml = btn.innerHTML;
+
+      try {
+        if (!window.ExcelJS) {
+          showToast('Thư viện xuất Excel đang tải, vui lòng thử lại sau giây lát.', 'error');
+          return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = `<span>Đang tạo file...</span>`;
+
+        const workbook = new ExcelJS.Workbook();
+        workbook.creator = 'iAtelier Sample Order Generator';
+        workbook.created = new Date();
+
+        const ws = workbook.addWorksheet('Sheet1', {
+          pageSetup: {
+            paperSize: 9, // A4
+            orientation: 'landscape',
+            fitToPage: true,
+            fitToWidth: 1,
+            fitToHeight: 1
+          },
+          views: [{ showGridLines: true }]
+        });
+
+        // Column widths matching original template proportions (Cols A..H)
+        ws.columns = [
+          { width: 3.5 },   // Col A: Left margin
+          { width: 14 },    // Col B: No. / SKU
+          { width: 48 },    // Col C: Description
+          { width: 15 },    // Col D: Total Qty (PCS)
+          { width: 32 },    // Col E: Purpose
+          { width: 20 },    // Col F: Finish
+          { width: 20 },    // Col G: Material
+          { width: 30 }     // Col H: NOTE
+        ];
+
+        const thinBorder = {
+          top: { style: 'thin', color: { argb: 'FF000000' } },
+          bottom: { style: 'thin', color: { argb: 'FF000000' } },
+          left: { style: 'thin', color: { argb: 'FF000000' } },
+          right: { style: 'thin', color: { argb: 'FF000000' } }
+        };
+
+        const mediumTopBorder = {
+          top: { style: 'medium', color: { argb: 'FF000000' } }
+        };
+
+        const mediumBottomBorder = {
+          bottom: { style: 'medium', color: { argb: 'FF000000' } }
+        };
+
+        // --- EMBED RED iATELIER LOGO IN TOP-LEFT (B1:C3 area) ---
+        const { arrayBuffer: logoBuffer } = await generateLogoPngData();
+        const logoId = workbook.addImage({
+          buffer: logoBuffer,
+          extension: 'png'
+        });
+        ws.addImage(logoId, {
+          tl: { col: 1.1, row: 0.35 },
+          ext: { width: 210, height: 45 }
+        });
+
+        // --- ROWS 1-3: COMPANY LETTERHEAD (D1:H3, Center Aligned) ---
+        ws.mergeCells('D1:H1');
+        ws.getCell('D1').value = 'INTERNATIONAL ATELIER LIMITED';
+        ws.getCell('D1').font = { name: 'Arial', size: 26, bold: true, color: { argb: 'FF000000' } };
+        ws.getCell('D1').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getRow(1).height = 32;
+
+        ws.mergeCells('D2:H2');
+        ws.getCell('D2').value = 'ROOMS 501-02 WILSON HOUSE';
+        ws.getCell('D2').font = { name: 'Arial', size: 16, bold: false, color: { argb: 'FF000000' } };
+        ws.getCell('D2').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getRow(2).height = 24;
+
+        ws.mergeCells('D3:H3');
+        ws.getCell('D3').value = '19-27 WYNDHAM STREET, CENTRAL, HONG KONG S.A.R.';
+        ws.getCell('D3').font = { name: 'Arial', size: 16, bold: false, color: { argb: 'FF000000' } };
+        ws.getCell('D3').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getRow(3).height = 24;
+
+        // --- ROWS 4-5: DOUBLE DIVIDER LINE ---
+        ws.getRow(4).height = 10;
+        ws.getRow(5).height = 12;
+        for (let col = 2; col <= 8; col++) {
+          ws.getCell(4, col).border = mediumBottomBorder;
+          ws.getCell(5, col).border = mediumTopBorder;
+        }
+
+        // --- ROW 6: DOCUMENT TITLE ---
+        const poDisplay = state.po.trim() || '26-xxx';
+        const factoryDisplay = state.factory.trim() || 'Factory';
+        const projectDisplay = state.project.trim() || 'Details';
+        const orderDayFormatted = formatDateMMDDYYYY(state.orderDay) || 'MM/DD/YYYY';
+
+        ws.mergeCells('B6:H6');
+        ws.getCell('B6').value = `International Atelier Sample Order Nr.${poDisplay} ${factoryDisplay}`;
+        ws.getCell('B6').font = { name: 'Arial', size: 22, bold: true, color: { argb: 'FF000000' } };
+        ws.getCell('B6').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getRow(6).height = 32;
+
+        // --- ROW 7: SPACER ---
+        ws.getRow(7).height = 12;
+
+        // --- ROW 8: VIETNAM OFFICE & DATE (CENTERED & BOLD) ---
+        ws.mergeCells('B8:H8');
+        ws.getCell('B8').value = `International Atelier Vietnam office   ${orderDayFormatted}`;
+        ws.getCell('B8').font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FF000000' } };
+        ws.getCell('B8').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getRow(8).height = 28;
+        for (let col = 2; col <= 8; col++) {
+          ws.getCell(8, col).border = { bottom: { style: 'thin', color: { argb: 'FF000000' } } };
+        }
+
+        // --- ROWS 9-11: METADATA BLOCK WITH FULL BORDERS (B9:H11) ---
+        // Row 9: Factory & Sample PO nbr.
+        ws.getRow(9).height = 28;
+        ws.getCell('B9').value = 'Factory:';
+        ws.getCell('B9').font = { name: 'Arial', size: 13, bold: true };
+        ws.getCell('B9').alignment = { horizontal: 'left', vertical: 'middle' };
+
+        ws.mergeCells('C9:F9');
+        ws.getCell('C9').value = state.factory || '';
+        ws.getCell('C9').font = { name: 'Arial', size: 13, bold: false };
+        ws.getCell('C9').alignment = { horizontal: 'center', vertical: 'middle' };
+
+        ws.getCell('G9').value = 'Sample PO nbr.:';
+        ws.getCell('G9').font = { name: 'Arial', size: 13, bold: true };
+        ws.getCell('G9').alignment = { horizontal: 'left', vertical: 'middle' };
+
+        ws.getCell('H9').value = state.po || '';
+        ws.getCell('H9').font = { name: 'Arial', size: 13, bold: false };
+        ws.getCell('H9').alignment = { horizontal: 'center', vertical: 'middle' };
+
+        // Row 10: Attention & Project
+        ws.getRow(10).height = 32;
+        ws.getCell('B10').value = 'Attention :';
+        ws.getCell('B10').font = { name: 'Arial', size: 13, bold: true };
+        ws.getCell('B10').alignment = { horizontal: 'left', vertical: 'middle' };
+
+        ws.mergeCells('C10:F10');
+        ws.getCell('C10').value = state.attention || '';
+        ws.getCell('C10').font = { name: 'Arial', size: 13, bold: false };
+        ws.getCell('C10').alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+
+        ws.getCell('G10').value = 'Project:';
+        ws.getCell('G10').font = { name: 'Arial', size: 13, bold: true };
+        ws.getCell('G10').alignment = { horizontal: 'left', vertical: 'middle' };
+
+        ws.getCell('H10').value = state.project || '';
+        ws.getCell('H10').font = { name: 'Arial', size: 13, bold: false };
+        ws.getCell('H10').alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+
+        // Row 11: Person in charge & Order day
+        ws.getRow(11).height = 28;
+        ws.getCell('B11').value = 'Person in charge:';
+        ws.getCell('B11').font = { name: 'Arial', size: 13, bold: true };
+        ws.getCell('B11').alignment = { horizontal: 'left', vertical: 'middle' };
+
+        ws.mergeCells('C11:F11');
+        ws.getCell('C11').value = state.pic || '';
+        ws.getCell('C11').font = { name: 'Arial', size: 13, bold: false };
+        ws.getCell('C11').alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+
+        ws.getCell('G11').value = 'Order day :';
+        ws.getCell('G11').font = { name: 'Arial', size: 13, bold: true };
+        ws.getCell('G11').alignment = { horizontal: 'left', vertical: 'middle' };
+
+        ws.getCell('H11').value = formatDateMMDDYYYY(state.orderDay);
+        ws.getCell('H11').font = { name: 'Arial', size: 13, bold: false };
+        ws.getCell('H11').alignment = { horizontal: 'center', vertical: 'middle' };
+
+        // Apply full grid borders across B9:H11
+        for (let r = 9; r <= 11; r++) {
+          for (let c = 2; c <= 8; c++) {
+            ws.getCell(r, c).border = thinBorder;
+          }
+        }
+
+        // --- ROW 12: SPACER ---
+        ws.getRow(12).height = 14;
+
+        // --- ROW 13: MAIN TABLE HEADER ---
+        const hasAnySku = state.items.some((it) => it.col1Type === 'SKU');
+        const col1Header = hasAnySku ? 'No. / SKU' : 'No.';
+        const headers = [col1Header, 'Description ', 'Total Qty (PCS)', 'Purpose', ' Finish', 'Material', 'NOTE'];
+        const headerRow = ws.getRow(13);
+        headerRow.height = 34;
+
+        headers.forEach((text, i) => {
+          const cell = headerRow.getCell(i + 2); // Col B = 2
+          cell.value = text;
+          cell.font = {
+            name: 'Arial',
+            size: 13,
+            bold: true,
+            color: { argb: i === 6 ? 'FFFF0000' : 'FF000000' }
+          };
+          cell.alignment = {
+            horizontal: 'center',
+            vertical: 'middle',
+            wrapText: true
+          };
+          cell.border = thinBorder;
+        });
+
+        // --- ROWS 14+: SAMPLE ITEMS ---
+        let currentRowIdx = 14;
+        state.items.forEach((item, idx) => {
+          const row = ws.getRow(currentRowIdx);
+          const descLines = Math.max(1, String(item.description || '').split('\n').length, Math.ceil((item.description || '').length / 36));
+          const purposeLines = Math.max(1, String(item.purpose || '').split('\n').length, Math.ceil((item.purpose || '').length / 24));
+          const maxLines = Math.max(descLines, purposeLines);
+          row.height = Math.max(48, maxLines * 22 + 12);
+
+          // Col B: No. or SKU
+          const cNo = row.getCell(2);
+          cNo.value = item.col1Type === 'SKU' ? (item.sku || '') : (idx + 1);
+          cNo.font = { name: 'Times New Roman', size: 15, bold: true };
+          cNo.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+          cNo.border = thinBorder;
+
+          // Col C: Description
+          const cDesc = row.getCell(3);
+          cDesc.value = item.description || '';
+          cDesc.font = { name: 'Times New Roman', size: 15, bold: true };
+          cDesc.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+          cDesc.border = thinBorder;
+
+          // Col D: Total Qty (PCS)
+          const cQty = row.getCell(4);
+          const numQty = Number(item.qty);
+          cQty.value = item.qty !== '' && !isNaN(numQty) ? numQty : (item.qty || '');
+          cQty.font = { name: 'Times New Roman', size: 20, bold: true, color: { argb: 'FFFF0000' } };
+          cQty.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+          cQty.border = thinBorder;
+
+          // Col E: Purpose (supports multiline text)
+          const cPurpose = row.getCell(5);
+          cPurpose.value = item.purpose || '';
+          cPurpose.font = { name: 'Times New Roman', size: 15, bold: true };
+          cPurpose.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+          cPurpose.border = thinBorder;
+
+          // Col F & G: Finish & Material (Merged without shading if toggled)
+          if (state.mergeFinishMaterial) {
+            ws.mergeCells(currentRowIdx, 6, currentRowIdx, 7);
+            const cMerged = row.getCell(6);
+            cMerged.value = item.finish || '';
+            cMerged.font = { name: 'Times New Roman', size: 15, bold: false };
+            cMerged.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+            row.getCell(6).border = thinBorder;
+            row.getCell(7).border = thinBorder;
+          } else {
+            const cFinish = row.getCell(6);
+            cFinish.value = item.finish || '';
+            cFinish.font = { name: 'Times New Roman', size: 15, bold: false };
+            cFinish.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+            cFinish.border = thinBorder;
+
+            const cMaterial = row.getCell(7);
+            cMaterial.value = item.material || '';
+            cMaterial.font = { name: 'Times New Roman', size: 15, bold: false };
+            cMaterial.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+            cMaterial.border = thinBorder;
+          }
+
+          // Col H: NOTE
+          const cNote = row.getCell(8);
+          cNote.value = item.note || '-';
+          cNote.font = { name: 'Times New Roman', size: 14, bold: false };
+          cNote.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+          cNote.border = thinBorder;
+
+          currentRowIdx++;
+        });
+
+        // --- SPECIAL REMARK ROW ---
+        const remarkRowIdx = currentRowIdx;
+        ws.getRow(remarkRowIdx).height = 28;
+        ws.mergeCells(remarkRowIdx, 2, remarkRowIdx, 3);
+        const cRemarkLabel = ws.getCell(remarkRowIdx, 2);
+        cRemarkLabel.value = 'Special Remark :';
+        cRemarkLabel.font = { name: 'Arial', size: 13, bold: true, color: { argb: 'FFFF0000' } };
+        cRemarkLabel.alignment = { horizontal: 'right', vertical: 'middle', wrapText: true };
+
+        ws.mergeCells(remarkRowIdx, 4, remarkRowIdx, 8);
+        const cRemarkVal = ws.getCell(remarkRowIdx, 4);
+        cRemarkVal.value = state.specialRemark || '';
+        cRemarkVal.font = { name: 'Arial', size: 13, bold: false, color: { argb: 'FFFF0000' } };
+        cRemarkVal.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+
+        for (let col = 2; col <= 8; col++) {
+          ws.getCell(remarkRowIdx, col).border = thinBorder;
+        }
+
+        // --- DUE TIME ROW ---
+        const dueRowIdx = currentRowIdx + 1;
+        ws.getRow(dueRowIdx).height = 30;
+        ws.mergeCells(dueRowIdx, 2, dueRowIdx, 3);
+        const cDueLabel = ws.getCell(dueRowIdx, 2);
+        cDueLabel.value = 'DUE TIME:';
+        cDueLabel.font = { name: 'Arial', size: 13, bold: true, color: { argb: 'FFFF0000' } };
+        cDueLabel.alignment = { horizontal: 'right', vertical: 'middle', wrapText: true };
+
+        ws.mergeCells(dueRowIdx, 4, dueRowIdx, 8);
+        const cDueVal = ws.getCell(dueRowIdx, 4);
+        cDueVal.value = state.dueSentence.trim() || 'Please help arrange and complete by MM/DD/YYYY for review, thanks.';
+        cDueVal.font = { name: 'Arial', size: 13, bold: true, color: { argb: 'FFFF0000' } };
+        cDueVal.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+
+        for (let col = 2; col <= 8; col++) {
+          ws.getCell(dueRowIdx, col).border = thinBorder;
+        }
+
+        // Generate Buffer & Trigger Download
+        const buffer = await workbook.xlsx.writeBuffer();
+        const blob = new Blob([buffer], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        });
+
+        const filename = getFinalExportFilename();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        showToast(`Đã xuất file: ${filename}`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Có lỗi khi xuất file Excel: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+        if (window.lucide) {
+          lucide.createIcons();
+        }
+      }
+    }
+  </script>
+</body>
+</html>
