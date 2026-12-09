@@ -413,21 +413,21 @@
               <tbody>
                 <tr>
                   <td class="font-bold w-[17%]">Factory:</td>
-                  <td id="doc-factory" class="w-[38%]"></td>
+                  <td id="doc-factory" class="w-[38%] text-left"></td>
                   <td class="font-bold w-[17%]">Sample PO nbr.:</td>
-                  <td id="doc-po" class="w-[28%]"></td>
+                  <td id="doc-po" class="w-[28%] text-center"></td>
                 </tr>
                 <tr>
                   <td class="font-bold">Attention :</td>
-                  <td id="doc-attention"></td>
+                  <td id="doc-attention" class="text-left"></td>
                   <td class="font-bold">Project:</td>
-                  <td id="doc-project"></td>
+                  <td id="doc-project" class="text-center"></td>
                 </tr>
                 <tr>
                   <td class="font-bold">Person in charge:</td>
-                  <td id="doc-pic"></td>
+                  <td id="doc-pic" class="text-left"></td>
                   <td class="font-bold">Order day :</td>
-                  <td id="doc-order-day"></td>
+                  <td id="doc-order-day" class="text-center"></td>
                 </tr>
               </tbody>
             </table>
@@ -543,7 +543,7 @@
       po: '26-001',
       factory: '',
       attention: '',
-      pic: 'Mr. Max, Mr. Tor, Mr.Diep, Mr. Chau, Mr. Nick, Mr. Thin',
+      pic: 'Mr. Max, Mr. Diep, Mr. Chau, Mr. Nick, Mr. Thin, Mr. Thien',
       project: '',
       orderDay: getTodayISO(),
       mergeFinishMaterial: false,
@@ -1087,7 +1087,7 @@
         po: '26-014',
         factory: 'VFM',
         attention: 'Mr. Minh / Ms. Lan (Sample Dept.)',
-        pic: 'Mr. Max, Mr. Tor, Mr.Diep, Mr. Chau, Mr. Nick, Mr. Thin',
+        pic: 'Mr. Max, Mr. Diep, Mr. Chau, Mr. Nick, Mr. Thin, Mr. Thien',
         project: 'Williams-Sonoma / Details',
         orderDay: today,
         mergeFinishMaterial: false,
@@ -1324,17 +1324,17 @@
           ws.getCell(8, col).border = { bottom: { style: 'thin', color: { argb: 'FF000000' } } };
         }
 
-        // --- ROWS 9-11: METADATA BLOCK WITH FULL BORDERS (B9:H11) ---
+        // --- ROWS 9-11: METADATA BLOCK WITH FULL BORDERS (C9:H11) ---
         // Row 9: Factory & Sample PO nbr.
         ws.getRow(9).height = 28;
-        ws.getCell('B9').value = 'Factory:';
-        ws.getCell('B9').font = { name: 'Arial', size: 13, bold: true };
-        ws.getCell('B9').alignment = { horizontal: 'left', vertical: 'middle' };
+        ws.getCell('C9').value = 'Factory:';
+        ws.getCell('C9').font = { name: 'Arial', size: 13, bold: true };
+        ws.getCell('C9').alignment = { horizontal: 'left', vertical: 'middle' };
 
-        ws.mergeCells('C9:F9');
-        ws.getCell('C9').value = state.factory || '';
-        ws.getCell('C9').font = { name: 'Arial', size: 13, bold: false };
-        ws.getCell('C9').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.mergeCells('D9:F9');
+        ws.getCell('D9').value = state.factory || '';
+        ws.getCell('D9').font = { name: 'Arial', size: 13, bold: false };
+        ws.getCell('D9').alignment = { horizontal: 'left', vertical: 'middle' };
 
         ws.getCell('G9').value = 'Sample PO nbr.:';
         ws.getCell('G9').font = { name: 'Arial', size: 13, bold: true };
@@ -1346,14 +1346,14 @@
 
         // Row 10: Attention & Project
         ws.getRow(10).height = 32;
-        ws.getCell('B10').value = 'Attention :';
-        ws.getCell('B10').font = { name: 'Arial', size: 13, bold: true };
-        ws.getCell('B10').alignment = { horizontal: 'left', vertical: 'middle' };
+        ws.getCell('C10').value = 'Attention :';
+        ws.getCell('C10').font = { name: 'Arial', size: 13, bold: true };
+        ws.getCell('C10').alignment = { horizontal: 'left', vertical: 'middle' };
 
-        ws.mergeCells('C10:F10');
-        ws.getCell('C10').value = state.attention || '';
-        ws.getCell('C10').font = { name: 'Arial', size: 13, bold: false };
-        ws.getCell('C10').alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        ws.mergeCells('D10:F10');
+        ws.getCell('D10').value = state.attention || '';
+        ws.getCell('D10').font = { name: 'Arial', size: 13, bold: false };
+        ws.getCell('D10').alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
 
         ws.getCell('G10').value = 'Project:';
         ws.getCell('G10').font = { name: 'Arial', size: 13, bold: true };
@@ -1365,14 +1365,14 @@
 
         // Row 11: Person in charge & Order day
         ws.getRow(11).height = 28;
-        ws.getCell('B11').value = 'Person in charge:';
-        ws.getCell('B11').font = { name: 'Arial', size: 13, bold: true };
-        ws.getCell('B11').alignment = { horizontal: 'left', vertical: 'middle' };
+        ws.getCell('C11').value = 'Person in charge:';
+        ws.getCell('C11').font = { name: 'Arial', size: 13, bold: true };
+        ws.getCell('C11').alignment = { horizontal: 'left', vertical: 'middle' };
 
-        ws.mergeCells('C11:F11');
-        ws.getCell('C11').value = state.pic || '';
-        ws.getCell('C11').font = { name: 'Arial', size: 13, bold: false };
-        ws.getCell('C11').alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        ws.mergeCells('D11:F11');
+        ws.getCell('D11').value = state.pic || '';
+        ws.getCell('D11').font = { name: 'Arial', size: 13, bold: false };
+        ws.getCell('D11').alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
 
         ws.getCell('G11').value = 'Order day :';
         ws.getCell('G11').font = { name: 'Arial', size: 13, bold: true };
@@ -1382,9 +1382,9 @@
         ws.getCell('H11').font = { name: 'Arial', size: 13, bold: false };
         ws.getCell('H11').alignment = { horizontal: 'center', vertical: 'middle' };
 
-        // Apply full grid borders across B9:H11
+        // Apply full grid borders across C9:H11
         for (let r = 9; r <= 11; r++) {
-          for (let c = 2; c <= 8; c++) {
+          for (let c = 3; c <= 8; c++) {
             ws.getCell(r, c).border = thinBorder;
           }
         }
