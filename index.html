@@ -90,7 +90,7 @@
       </div>
 
       <!-- Main App View Switcher -->
-      <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+      <div class="flex flex-wrap items-center bg-slate-100 p-1 rounded-xl border border-slate-200 gap-1">
         <button
           type="button"
           id="nav-generator-btn"
@@ -107,8 +107,17 @@
           class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer"
         >
           <i data-lucide="database" class="w-4 h-4 text-emerald-600"></i>
-          <span>2. Master DB & Dashboard</span>
+          <span>2. Master DB</span>
           <span id="master-count-badge" class="ml-1 px-1.5 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-700 rounded-full">0</span>
+        </button>
+        <button
+          type="button"
+          id="nav-dashboard-btn"
+          onclick="switchAppView('dashboard')"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer"
+        >
+          <i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-600"></i>
+          <span>3. Dashboard</span>
         </button>
       </div>
 
@@ -514,22 +523,28 @@
   </main>
   </div> <!-- END VIEW 1: GENERATOR -->
 
-  <!-- VIEW 2: MASTER DATABASE & DASHBOARD -->
+  <!-- VIEW 2: MASTER DATABASE -->
   <div id="view-master" class="hidden flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 flex-col gap-5">
     
     <!-- Master Control Bar -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
-          <i data-lucide="bar-chart-3" class="w-5 h-5 text-emerald-600"></i>
-          Sample Orders Master Database & Dashboard
-        </h2>
-        <p class="text-xs text-slate-500 mt-0.5">
-          Tự động đồng bộ từ các Sample Order mới tạo hoặc nạp trực tiếp từ file Excel <code>Sample_Orders_Dashboard_v3.xlsx</code>.
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="database" class="w-5 h-5 text-emerald-600"></i>
+            Sample Orders Master Database
+          </h2>
+          <span id="master-last-updated" class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full">
+            <i data-lucide="clock" class="w-3 h-3 text-slate-400"></i>
+            Chưa có dữ liệu lưu
+          </span>
+        </div>
+        <p class="text-xs text-slate-500 mt-1">
+          Lọc theo nhà máy hoặc từ khóa bên dưới — khi bấm xuất Excel, hệ thống sẽ xuất <b>chính xác danh sách đang được lọc hiển thị</b>.
         </p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2.5">
+      <div class="flex flex-wrap items-center gap-2">
         <input
           type="file"
           id="input-upload-master-excel"
@@ -537,19 +552,48 @@
           class="hidden"
           onchange="handleMasterExcelUpload(event)"
         />
+        <input
+          type="file"
+          id="input-restore-master-json"
+          accept=".json,application/json"
+          class="hidden"
+          onchange="handleMasterJsonRestore(event)"
+        />
+
         <button
           type="button"
           onclick="document.getElementById('input-upload-master-excel').click()"
-          class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl transition cursor-pointer"
+          class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl transition cursor-pointer"
+          title="Nạp dữ liệu từ file Excel"
         >
-          <i data-lucide="upload" class="w-4 h-4 text-blue-600"></i>
-          <span>Nạp / Cập nhật từ file Excel (.xlsx)</span>
+          <i data-lucide="file-up" class="w-4 h-4 text-blue-600"></i>
+          <span>Nạp Excel (.xlsx)</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="backupMasterJson()"
+          class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-xl transition cursor-pointer"
+          title="Tải file sao lưu toàn bộ Master DB sang máy khác"
+        >
+          <i data-lucide="hard-drive-download" class="w-4 h-4 text-amber-600"></i>
+          <span>Sao lưu DB (.json)</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="document.getElementById('input-restore-master-json').click()"
+          class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-amber-800 bg-white hover:bg-amber-50 border border-amber-300 rounded-xl transition cursor-pointer"
+          title="Khôi phục toàn bộ dữ liệu từ file sao lưu .json"
+        >
+          <i data-lucide="hard-drive-upload" class="w-4 h-4 text-amber-600"></i>
+          <span>Khôi phục DB (.json)</span>
         </button>
 
         <button
           type="button"
           onclick="addMasterRowManual()"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-xl transition cursor-pointer"
+          class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-xl transition cursor-pointer"
         >
           <i data-lucide="plus" class="w-4 h-4"></i>
           <span>Thêm dòng</span>
@@ -557,41 +601,17 @@
 
         <button
           type="button"
-          onclick="exportMasterDashboardExcel()"
+          onclick="exportFilteredMasterExcel()"
           id="export-master-btn"
-          class="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition cursor-pointer"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition cursor-pointer"
         >
           <i data-lucide="download" class="w-4 h-4"></i>
-          <span>Xuất Master Dashboard (.xlsx)</span>
+          <span>Xuất Excel đang lọc (<span id="export-filtered-badge">0</span>)</span>
         </button>
       </div>
     </div>
 
-    <!-- KPI Summary Cards -->
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-        <div class="text-xs font-medium text-slate-500">Tổng số Sample PO</div>
-        <div id="kpi-total-pos" class="text-2xl font-bold text-slate-900 mt-1">0</div>
-        <div class="text-[11px] text-slate-400 mt-1">Đơn đặt mẫu duy nhất</div>
-      </div>
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-        <div class="text-xs font-medium text-slate-500">Tổng số dòng mẫu (Items)</div>
-        <div id="kpi-total-items" class="text-2xl font-bold text-blue-600 mt-1">0</div>
-        <div class="text-[11px] text-slate-400 mt-1">Hạng mục theo dõi</div>
-      </div>
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-        <div class="text-xs font-medium text-slate-500">Tổng số lượng (Total PCS)</div>
-        <div id="kpi-total-pcs" class="text-2xl font-bold text-emerald-600 mt-1">0</div>
-        <div class="text-[11px] text-slate-400 mt-1">Tổng sản phẩm mẫu</div>
-      </div>
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-        <div class="text-xs font-medium text-slate-500">Số xưởng tham gia</div>
-        <div id="kpi-total-factories" class="text-2xl font-bold text-amber-600 mt-1">0</div>
-        <div id="kpi-factory-breakdown" class="text-[11px] text-slate-500 mt-1 truncate">-</div>
-      </div>
-    </div>
-
-    <!-- Factory Summary Breakdown Pills & Filter Bar -->
+    <!-- Filter & Search Bar -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col gap-3">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
@@ -601,7 +621,7 @@
               type="text"
               id="master-search-input"
               oninput="renderMasterTable()"
-              placeholder="Tìm theo Sample PO, SKU, Description, Project..."
+              placeholder="Tìm theo Order no., Factory, Item Name, Purpose..."
               class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:border-blue-500"
             />
           </div>
@@ -615,24 +635,51 @@
           </select>
 
           <select
-            id="master-status-filter"
+            id="master-sampletype-filter"
             onchange="renderMasterTable()"
             class="px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:border-blue-500 cursor-pointer"
           >
-            <option value="">Tất cả Trạng thái</option>
-            <option value="In Progress">In Progress</option>
-            <option value="Completed">Completed</option>
-            <option value="Delayed">Delayed</option>
-            <option value="Pending">Pending</option>
+            <option value="">Tất cả Sample Type</option>
           </select>
+
+          <select
+            id="master-picked-filter"
+            onchange="renderMasterTable()"
+            class="px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:border-blue-500 cursor-pointer"
+          >
+            <option value="">Tất cả Picked for Production</option>
+            <option value="Yes">Yes</option>
+            <option value="No">No</option>
+          </select>
+
+          <select
+            id="master-sort-select"
+            onchange="renderMasterTable()"
+            class="px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:border-blue-500 cursor-pointer"
+            title="Sắp xếp dữ liệu"
+          >
+            <option value="default">Thứ tự mặc định</option>
+            <option value="po-asc">Order no. (Tăng dần)</option>
+            <option value="po-desc">Order no. (Giảm dần)</option>
+            <option value="factory-asc">Factory (A → Z)</option>
+            <option value="date-desc">Date of Request (Mới nhất)</option>
+          </select>
+
+          <button
+            type="button"
+            onclick="resetMasterFilters()"
+            class="px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer"
+          >
+            Xóa lọc
+          </button>
         </div>
 
         <div class="text-xs text-slate-500">
-          Hiển thị <span id="master-filtered-count" class="font-bold text-slate-800">0</span> dòng dữ liệu
+          Đang hiển thị <span id="master-filtered-count" class="font-bold text-emerald-700">0</span> / <span id="master-total-count" class="font-semibold text-slate-700">0</span> dòng
         </div>
       </div>
 
-      <!-- Factory Summary Bar -->
+      <!-- Quick Factory Filter Pills -->
       <div id="factory-summary-pills" class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
         <!-- Populated dynamically -->
       </div>
@@ -640,23 +687,17 @@
 
     <!-- Master Database Editable Table -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-      <div class="overflow-x-auto max-h-[600px]">
+      <div class="overflow-x-auto max-h-[620px]">
         <table class="w-full text-left border-collapse text-xs">
           <thead class="bg-slate-900 text-white sticky top-0 z-10">
             <tr>
-              <th class="py-3 px-3 font-semibold whitespace-nowrap">Sample PO</th>
+              <th class="py-3 px-3 font-semibold whitespace-nowrap">Order no.</th>
+              <th class="py-3 px-3 font-semibold whitespace-nowrap">Date of Request</th>
               <th class="py-3 px-3 font-semibold whitespace-nowrap">Factory</th>
-              <th class="py-3 px-3 font-semibold whitespace-nowrap">Project</th>
-              <th class="py-3 px-3 font-semibold whitespace-nowrap">Order Date</th>
-              <th class="py-3 px-3 font-semibold whitespace-nowrap">Due Date</th>
-              <th class="py-3 px-3 font-semibold whitespace-nowrap">No. / SKU</th>
-              <th class="py-3 px-3 font-semibold min-w-[220px]">Description</th>
-              <th class="py-3 px-3 font-semibold text-center whitespace-nowrap">Qty</th>
-              <th class="py-3 px-3 font-semibold min-w-[130px]">Purpose</th>
-              <th class="py-3 px-3 font-semibold min-w-[130px]">Finish / Material</th>
-              <th class="py-3 px-3 font-semibold whitespace-nowrap">PIC</th>
-              <th class="py-3 px-3 font-semibold whitespace-nowrap">Status</th>
-              <th class="py-3 px-3 font-semibold min-w-[140px]">Note</th>
+              <th class="py-3 px-3 font-semibold min-w-[260px]">Item Name</th>
+              <th class="py-3 px-3 font-semibold min-w-[160px]">Purpose</th>
+              <th class="py-3 px-3 font-semibold min-w-[140px]">Sample Type</th>
+              <th class="py-3 px-3 font-semibold whitespace-nowrap">Picked for Production</th>
               <th class="py-3 px-2 font-semibold text-center">Xóa</th>
             </tr>
           </thead>
@@ -667,6 +708,117 @@
       </div>
     </div>
   </div> <!-- END VIEW 2: MASTER DATABASE -->
+
+  <!-- VIEW 3: FACTORY DASHBOARD -->
+  <div id="view-dashboard" class="hidden flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 flex-col gap-5">
+    
+    <!-- Dashboard Header Bar -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="bar-chart-3" class="w-5 h-5 text-indigo-600"></i>
+          Factory Dashboard — Tổng hợp toàn bộ dữ liệu Sample Orders
+        </h2>
+        <p class="text-xs text-slate-500 mt-0.5">
+          Báo cáo phân tích theo Xưởng (Factory), Loại mẫu (Sample Type), Mục đích (Purpose) và Tỷ lệ chọn sản xuất (Picked for Production) dựa trên toàn bộ Master DB đến hiện tại.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button
+          type="button"
+          onclick="exportFactoryDashboardExcel()"
+          id="export-dashboard-btn"
+          class="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition cursor-pointer"
+        >
+          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+          <span>Xuất Factory Dashboard (.xlsx)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Top KPI Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+        <div class="text-xs font-medium text-slate-500">Total Sample Orders</div>
+        <div id="dash-kpi-orders" class="text-2xl font-bold text-slate-900 mt-1">0</div>
+        <div class="text-[11px] text-slate-400 mt-1">Số đơn hàng (Order no.)</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+        <div class="text-xs font-medium text-slate-500">Total Sample Items</div>
+        <div id="dash-kpi-items" class="text-2xl font-bold text-blue-600 mt-1">0</div>
+        <div class="text-[11px] text-slate-400 mt-1">Tổng số hạng mục mẫu</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+        <div class="text-xs font-medium text-slate-500">Active Factories</div>
+        <div id="dash-kpi-factories" class="text-2xl font-bold text-amber-600 mt-1">0</div>
+        <div class="text-[11px] text-slate-400 mt-1">Nhà máy tham gia làm mẫu</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+        <div class="text-xs font-medium text-slate-500">Picked for Production</div>
+        <div id="dash-kpi-picked" class="text-2xl font-bold text-emerald-600 mt-1">0</div>
+        <div class="text-[11px] text-slate-400 mt-1">Mẫu được chọn sản xuất (Yes)</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs col-span-2 lg:col-span-1">
+        <div class="text-xs font-medium text-slate-500">Production Pick Rate</div>
+        <div id="dash-kpi-pickrate" class="text-2xl font-bold text-indigo-600 mt-1">0%</div>
+        <div class="text-[11px] text-slate-400 mt-1">Tỷ lệ chọn sản xuất</div>
+      </div>
+    </div>
+
+    <!-- Main Factory Breakdown Table (Matches Factory Dashboard Tab) -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <h3 class="text-sm font-bold text-slate-900">1. Factory Performance Summary (Tổng hợp theo Nhà máy)</h3>
+        <span class="text-xs text-slate-500">Sắp xếp theo số lượng Sample Items giảm dần</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="bg-slate-900 text-white">
+            <tr>
+              <th class="py-3 px-4 font-semibold">Factory</th>
+              <th class="py-3 px-4 font-semibold text-center">Sample Orders (POs)</th>
+              <th class="py-3 px-4 font-semibold text-center">Total Items</th>
+              <th class="py-3 px-4 font-semibold text-center">% Share of Items</th>
+              <th class="py-3 px-4 font-semibold text-center">Picked for Production (Yes)</th>
+              <th class="py-3 px-4 font-semibold text-center">Not Picked (No / Pending)</th>
+              <th class="py-3 px-4 font-semibold text-center">Pick Rate (%)</th>
+              <th class="py-3 px-4 font-semibold text-center">Latest Request Date</th>
+            </tr>
+          </thead>
+          <tbody id="dash-factory-tbody" class="divide-y divide-slate-200">
+            <!-- Dynamically rendered -->
+          </tbody>
+          <tfoot id="dash-factory-tfoot" class="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300">
+            <!-- Grand Total -->
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- Section 2: Factory by Order Workload (Visual Column Chart) -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">2. Factory by Order Workload (Biểu đồ số lượng Sample Orders theo Nhà máy)</h3>
+          <p class="text-[11px] text-slate-500">Trục đứng: No. of Orders (POs) • Trục ngang: Factory Name</p>
+        </div>
+        <span class="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">
+          <span class="w-2.5 h-2.5 rounded-xs bg-indigo-600 inline-block"></span>
+          No. of Orders
+        </span>
+      </div>
+      <div class="p-4 sm:p-6">
+        <div id="dash-workload-empty" class="hidden py-10 text-center text-xs sm:text-sm text-slate-400">
+          Chưa có dữ liệu trong Master DB để vẽ biểu đồ.
+        </div>
+        <div id="dash-workload-chart-wrap" class="w-full overflow-x-auto">
+          <canvas id="factory-workload-canvas" class="w-full max-w-full block"></canvas>
+        </div>
+      </div>
+    </div>
+
+  </div> <!-- END VIEW 3: FACTORY DASHBOARD -->
 
   <!-- Custom Confirmation Modal (No browser confirm/alert) -->
   <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
@@ -731,6 +883,7 @@
     let cachedLogoDataUrl = '';
     const STORAGE_KEY = 'iatelier_sample_order_draft_v2';
     const MASTER_STORAGE_KEY = 'iatelier_master_database_v1';
+    const MASTER_META_KEY = 'iatelier_master_meta_v1';
 
     const DEFAULT_STATE = {
       po: '26-001',
@@ -761,6 +914,7 @@
 
     let state = loadState();
     let masterRecords = loadMasterRecords();
+    let masterMeta = loadMasterMeta();
 
     // =========================================================================
     // INITIALIZATION & EVENT BINDING
@@ -780,6 +934,7 @@
       renderItemsForm();
       updatePreview();
       updateMasterBadge();
+      updateMasterLastUpdatedUI();
       renderMasterDashboard();
     });
 
@@ -1766,13 +1921,115 @@
       }
     }
 
-    function saveMasterRecords() {
+    function loadMasterMeta() {
+      try {
+        const raw = localStorage.getItem(MASTER_META_KEY);
+        return raw ? JSON.parse(raw) : { lastUpdated: null };
+      } catch (e) {
+        return { lastUpdated: null };
+      }
+    }
+
+    function formatTimestampVN(isoString) {
+      if (!isoString) return 'Chưa có dữ liệu lưu';
+      const dt = new Date(isoString);
+      if (isNaN(dt.getTime())) return isoString;
+      const hh = String(dt.getHours()).padStart(2, '0');
+      const min = String(dt.getMinutes()).padStart(2, '0');
+      const dd = String(dt.getDate()).padStart(2, '0');
+      const mm = String(dt.getMonth() + 1).padStart(2, '0');
+      const yyyy = dt.getFullYear();
+      return `Cập nhật gần nhất: ${hh}:${min} - ${dd}/${mm}/${yyyy}`;
+    }
+
+    function updateMasterLastUpdatedUI() {
+      const el = document.getElementById('master-last-updated');
+      if (!el) return;
+      const text = masterMeta?.lastUpdated
+        ? formatTimestampVN(masterMeta.lastUpdated)
+        : (masterRecords.length > 0 ? 'Đã lưu trên trình duyệt' : 'Chưa có dữ liệu lưu');
+      el.innerHTML = `<i data-lucide="clock" class="w-3 h-3 text-slate-400"></i><span>${escapeHtml(text)}</span>`;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function saveMasterRecords(customTimestamp = null) {
       try {
         localStorage.setItem(MASTER_STORAGE_KEY, JSON.stringify(masterRecords));
+        masterMeta = {
+          lastUpdated: customTimestamp || new Date().toISOString()
+        };
+        localStorage.setItem(MASTER_META_KEY, JSON.stringify(masterMeta));
         updateMasterBadge();
+        updateMasterLastUpdatedUI();
       } catch (e) {
-        // Ignore quota errors
+        // Ignore storage quota errors
       }
+    }
+
+    function backupMasterJson() {
+      if (masterRecords.length === 0) {
+        showToast('Master DB đang trống, chưa có dữ liệu để sao lưu.', 'warning');
+        return;
+      }
+      const nowIso = new Date().toISOString();
+      const payload = {
+        app: 'iAtelier Sample Order & Master DB',
+        version: 1,
+        exportedAt: nowIso,
+        lastUpdated: masterMeta?.lastUpdated || nowIso,
+        totalRecords: masterRecords.length,
+        records: masterRecords
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const filename = `iAtelier_MasterDB_Backup_${getTodayISO()}.json`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Đã tải file sao lưu: ${filename} (${masterRecords.length} dòng)`, 'success');
+    }
+
+    function handleMasterJsonRestore(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const restoredList = Array.isArray(parsed) ? parsed : parsed?.records;
+          if (!Array.isArray(restoredList)) {
+            showToast('File sao lưu .json không đúng định dạng của iAtelier Master DB.', 'error');
+            return;
+          }
+          masterRecords = restoredList.map((r) => ({
+            id: r.id || createId(),
+            po: r.po || '',
+            orderDate: r.orderDate || '',
+            factory: r.factory || '',
+            description: r.description || '',
+            purpose: r.purpose || '',
+            sampleType: r.sampleType || '',
+            pickedForProduction: r.pickedForProduction || '',
+            qty: Number(r.qty) || 1,
+            source: r.source || 'json_restore'
+          }));
+          const restoredTimestamp = parsed?.lastUpdated || parsed?.exportedAt || new Date().toISOString();
+          saveMasterRecords(restoredTimestamp);
+          renderMasterDashboard();
+          showToast(`Đã khôi phục thành công ${masterRecords.length} dòng từ file sao lưu!`, 'success');
+        } catch (err) {
+          console.error(err);
+          showToast('Lỗi đọc file sao lưu .json: ' + err.message, 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
     }
 
     function updateMasterBadge() {
@@ -1785,27 +2042,41 @@
     function switchAppView(viewName) {
       const genView = document.getElementById('view-generator');
       const masterView = document.getElementById('view-master');
+      const dashView = document.getElementById('view-dashboard');
       const genBtn = document.getElementById('nav-generator-btn');
       const masterBtn = document.getElementById('nav-master-btn');
+      const dashBtn = document.getElementById('nav-dashboard-btn');
       const genActions = document.getElementById('generator-header-actions');
 
+      const activeClass = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-xs transition cursor-pointer';
+      const inactiveClass = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer';
+
+      genView.classList.add('hidden');
+      masterView.classList.add('hidden');
+      masterView.classList.remove('flex');
+      dashView.classList.add('hidden');
+      dashView.classList.remove('flex');
+
+      genBtn.className = inactiveClass;
+      masterBtn.className = inactiveClass;
+      dashBtn.className = inactiveClass;
+
       if (viewName === 'master') {
-        genView.classList.add('hidden');
         masterView.classList.remove('hidden');
         masterView.classList.add('flex');
         if (genActions) genActions.classList.add('hidden');
-
-        masterBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-xs transition cursor-pointer';
-        genBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        masterBtn.className = activeClass;
         renderMasterDashboard();
+      } else if (viewName === 'dashboard') {
+        dashView.classList.remove('hidden');
+        dashView.classList.add('flex');
+        if (genActions) genActions.classList.add('hidden');
+        dashBtn.className = activeClass;
+        renderFactoryDashboardView();
       } else {
-        masterView.classList.add('hidden');
-        masterView.classList.remove('flex');
         genView.classList.remove('hidden');
         if (genActions) genActions.classList.remove('hidden');
-
-        genBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-xs transition cursor-pointer';
-        masterBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        genBtn.className = activeClass;
       }
       if (window.lucide) lucide.createIcons();
     }
@@ -1819,10 +2090,7 @@
     function pushCurrentOrderToMaster(showFeedback = true) {
       const po = (state.po || '').trim() || '26-xxx';
       const factory = (state.factory || '').trim();
-      const project = (state.project || '').trim();
       const orderDate = formatDateMMDDYYYY(state.orderDay);
-      const dueDate = extractDueDateFromSentence(state.dueSentence, state.dueDate);
-      const pic = (state.pic || '').trim();
 
       const validItems = state.items.filter(it => (it.description || '').trim() !== '' || (it.sku || '').trim() !== '');
       if (validItems.length === 0) {
@@ -1833,26 +2101,18 @@
       // Remove existing rows with the exact same Sample PO + Factory to avoid duplicates on re-export
       masterRecords = masterRecords.filter(r => !(r.po === po && r.factory === factory && r.source === 'app_form'));
 
-      validItems.forEach((item, idx) => {
-        const fmCombined = state.mergeFinishMaterial
-          ? (item.finish || '')
-          : [item.finish, item.material].filter(Boolean).join(' / ');
-
+      validItems.forEach((item) => {
+        const skuPrefix = item.col1Type === 'SKU' && item.sku ? `[${item.sku}] ` : '';
         masterRecords.unshift({
           id: createId(),
           po: po,
-          factory: factory,
-          project: project,
           orderDate: orderDate,
-          dueDate: dueDate,
-          noOrSku: item.col1Type === 'SKU' ? (item.sku || '') : String(idx + 1),
-          description: item.description || '',
+          factory: factory,
+          description: skuPrefix + (item.description || ''),
           qty: Number(item.qty) || 0,
           purpose: item.purpose || '',
-          finishMaterial: fmCombined,
-          pic: pic,
-          status: 'In Progress',
-          note: item.note && item.note !== '-' ? item.note : '',
+          sampleType: item.purpose || '',
+          pickedForProduction: 'No',
           source: 'app_form'
         });
       });
@@ -1878,101 +2138,119 @@
           const data = new Uint8Array(e.target.result);
           const workbook = XLSX.read(data, { type: 'array' });
 
-          // Look for Master Data sheet or fallback to the sheet with the most rows
+          // Prioritize exact "Sample orders" tab, then other non-dashboard tabs
           let targetSheetName = workbook.SheetNames.find(name =>
-            /master|data|database|orders|list/i.test(name) && !/dashboard|summary/i.test(name)
-          ) || workbook.SheetNames[workbook.SheetNames.length - 1] || workbook.SheetNames[0];
+            /^sample\s*orders?$/i.test(name.trim())
+          ) || workbook.SheetNames.find(name =>
+            /sample|master|data|database|list/i.test(name) && !/dashboard|summary|chart/i.test(name)
+          ) || workbook.SheetNames[0];
 
           const sheet = workbook.Sheets[targetSheetName];
           const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
 
-          // Find header row dynamically
+          // Find header row dynamically by scoring matching column keywords
           let headerIdx = -1;
           let colMap = {};
+          let bestScore = 0;
 
-          for (let i = 0; i < Math.min(rows.length, 25); i++) {
+          for (let i = 0; i < Math.min(rows.length, 30); i++) {
             const rowStr = rows[i].map(c => String(c || '').trim().toLowerCase());
-            if (rowStr.some(c => c.includes('po') || c.includes('description') || c.includes('factory'))) {
+            let score = 0;
+            rowStr.forEach(cell => {
+              if (cell.includes('order no') || cell.includes('po') || cell === 'order') score += 2;
+              if (cell.includes('date of request') || cell.includes('order date')) score += 2;
+              if (cell.includes('factory')) score += 2;
+              if (cell.includes('item name') || cell.includes('desc')) score += 2;
+              if (cell.includes('purpose')) score += 1;
+              if (cell.includes('sample type')) score += 1;
+              if (cell.includes('picked')) score += 1;
+            });
+            if (score > bestScore && score >= 4) {
+              bestScore = score;
               headerIdx = i;
-              rowStr.forEach((cell, cIdx) => {
-                if ((cell.includes('po') || cell.includes('order nr')) && colMap.po === undefined) colMap.po = cIdx;
-                else if (cell.includes('factory') && colMap.factory === undefined) colMap.factory = cIdx;
-                else if (cell.includes('project') && colMap.project === undefined) colMap.project = cIdx;
-                else if ((cell.includes('order date') || cell.includes('order day')) && colMap.orderDate === undefined) colMap.orderDate = cIdx;
-                else if (cell.includes('due') && colMap.dueDate === undefined) colMap.dueDate = cIdx;
-                else if ((cell === 'no.' || cell === 'no' || cell.includes('sku')) && colMap.noOrSku === undefined) colMap.noOrSku = cIdx;
-                else if (cell.includes('desc') && colMap.description === undefined) colMap.description = cIdx;
-                else if ((cell.includes('qty') || cell.includes('pcs')) && colMap.qty === undefined) colMap.qty = cIdx;
-                else if (cell.includes('purpose') && colMap.purpose === undefined) colMap.purpose = cIdx;
-                else if ((cell.includes('finish') || cell.includes('material')) && colMap.finishMaterial === undefined) colMap.finishMaterial = cIdx;
-                else if ((cell.includes('pic') || cell.includes('charge')) && colMap.pic === undefined) colMap.pic = cIdx;
-                else if (cell.includes('status') && colMap.status === undefined) colMap.status = cIdx;
-                else if (cell.includes('note') || cell.includes('remark')) colMap.note = cIdx;
-              });
-              break;
             }
           }
 
           if (headerIdx === -1) {
-            showToast('Không nhận diện được dòng tiêu đề cột trong file Excel.', 'error');
+            showToast('Không nhận diện được dòng tiêu đề cột trong tab ' + targetSheetName, 'error');
             return;
           }
 
+          const headerCells = rows[headerIdx].map(c => String(c || '').trim().toLowerCase());
+          headerCells.forEach((cell, cIdx) => {
+            if ((cell.includes('order no') || cell.includes('po') || cell.includes('order nr') || cell === 'order') && colMap.po === undefined) colMap.po = cIdx;
+            else if ((cell.includes('date of request') || cell.includes('order date') || cell.includes('order day') || cell === 'date') && colMap.orderDate === undefined) colMap.orderDate = cIdx;
+            else if (cell.includes('factory') && colMap.factory === undefined) colMap.factory = cIdx;
+            else if ((cell.includes('item name') || cell.includes('desc') || cell === 'item') && colMap.description === undefined) colMap.description = cIdx;
+            else if (cell.includes('purpose') && colMap.purpose === undefined) colMap.purpose = cIdx;
+            else if ((cell.includes('sample type') || cell === 'type') && colMap.sampleType === undefined) colMap.sampleType = cIdx;
+            else if ((cell.includes('picked') || cell.includes('production')) && colMap.pickedForProduction === undefined) colMap.pickedForProduction = cIdx;
+            else if ((cell.includes('qty') || cell.includes('pcs')) && colMap.qty === undefined) colMap.qty = cIdx;
+          });
+
           const imported = [];
+          let lastPo = '';
+          let lastOrderDate = '';
+          let lastFactory = '';
+
           for (let r = headerIdx + 1; r < rows.length; r++) {
             const row = rows[r];
             if (!row || row.every(cell => String(cell || '').trim() === '')) continue;
 
-            const poVal = colMap.po !== undefined ? String(row[colMap.po] || '').trim() : '';
+            let poVal = colMap.po !== undefined ? String(row[colMap.po] || '').trim() : '';
+            let orderDateVal = colMap.orderDate !== undefined ? formatExcelDateCell(row[colMap.orderDate]) : '';
+            let factoryVal = colMap.factory !== undefined ? String(row[colMap.factory] || '').trim() : '';
             const descVal = colMap.description !== undefined ? String(row[colMap.description] || '').trim() : '';
-            const factoryVal = colMap.factory !== undefined ? String(row[colMap.factory] || '').trim() : '';
+            const purposeVal = colMap.purpose !== undefined ? String(row[colMap.purpose] || '').trim() : '';
+            const sampleTypeVal = colMap.sampleType !== undefined ? String(row[colMap.sampleType] || '').trim() : '';
+            const pickedVal = colMap.pickedForProduction !== undefined ? String(row[colMap.pickedForProduction] || '').trim() : '';
+            const qtyRaw = colMap.qty !== undefined ? row[colMap.qty] : '';
 
-            // Skip total/summary footer rows
-            if (/^total/i.test(poVal) || /^total/i.test(factoryVal) || (!poVal && !descVal)) continue;
+            // Skip grand total / summary rows
+            if (/^grand\s*total|^total\b/i.test(poVal) || /^grand\s*total|^total\b/i.test(factoryVal) || /^grand\s*total|^total\b/i.test(descVal)) {
+              continue;
+            }
+
+            // Skip completely empty item rows
+            if (!poVal && !descVal && !purposeVal && !sampleTypeVal) continue;
+
+            // Inherit merged group values if Order no. / Date / Factory are merged across multiple rows
+            if (poVal) {
+              lastPo = poVal;
+              if (orderDateVal) lastOrderDate = orderDateVal;
+              if (factoryVal) lastFactory = factoryVal;
+            } else if (descVal || purposeVal || sampleTypeVal) {
+              poVal = lastPo;
+              if (!orderDateVal) orderDateVal = lastOrderDate;
+              if (!factoryVal) factoryVal = lastFactory;
+            }
 
             imported.push({
               id: createId(),
               po: poVal,
+              orderDate: orderDateVal,
               factory: factoryVal,
-              project: colMap.project !== undefined ? String(row[colMap.project] || '').trim() : '',
-              orderDate: colMap.orderDate !== undefined ? formatExcelDateCell(row[colMap.orderDate]) : '',
-              dueDate: colMap.dueDate !== undefined ? formatExcelDateCell(row[colMap.dueDate]) : '',
-              noOrSku: colMap.noOrSku !== undefined ? String(row[colMap.noOrSku] || '').trim() : '',
               description: descVal,
-              qty: colMap.qty !== undefined ? (Number(row[colMap.qty]) || 0) : 0,
-              purpose: colMap.purpose !== undefined ? String(row[colMap.purpose] || '').trim() : '',
-              finishMaterial: colMap.finishMaterial !== undefined ? String(row[colMap.finishMaterial] || '').trim() : '',
-              pic: colMap.pic !== undefined ? String(row[colMap.pic] || '').trim() : '',
-              status: colMap.status !== undefined && String(row[colMap.status] || '').trim()
-                ? String(row[colMap.status]).trim()
-                : 'In Progress',
-              note: colMap.note !== undefined ? String(row[colMap.note] || '').trim() : '',
+              purpose: purposeVal,
+              sampleType: sampleTypeVal,
+              pickedForProduction: pickedVal,
+              qty: Number(qtyRaw) || 1,
               source: 'excel_import'
             });
           }
 
           if (imported.length === 0) {
-            showToast('Không tìm thấy dòng dữ liệu hợp lệ trong sheet ' + targetSheetName, 'warning');
+            showToast('Không tìm thấy dòng dữ liệu hợp lệ trong tab ' + targetSheetName, 'warning');
             return;
           }
 
-          // Merge with existing records (avoid exact duplicates by PO + Description + Qty)
-          let addedCount = 0;
-          imported.forEach(newRec => {
-            const exists = masterRecords.some(old =>
-              old.po === newRec.po &&
-              old.description === newRec.description &&
-              old.factory === newRec.factory
-            );
-            if (!exists) {
-              masterRecords.push(newRec);
-              addedCount++;
-            }
-          });
+          // Replace previous excel_import batch with the newly uploaded master file while keeping newly created app_form orders
+          const appCreatedRecords = masterRecords.filter(r => r.source === 'app_form' || r.source === 'manual');
+          masterRecords = [...appCreatedRecords, ...imported];
 
           saveMasterRecords();
           renderMasterDashboard();
-          showToast(`Đã nạp ${imported.length} dòng từ "${targetSheetName}" (thêm mới ${addedCount} dòng)!`, 'success');
+          showToast(`Đã nạp đầy đủ ${imported.length} dòng từ tab "${targetSheetName}"!`, 'success');
         } catch (err) {
           console.error(err);
           showToast('Lỗi khi đọc file Excel: ' + err.message, 'error');
@@ -2001,18 +2279,13 @@
       masterRecords.unshift({
         id: createId(),
         po: '26-xxx',
-        factory: '',
-        project: '',
         orderDate: formatDateMMDDYYYY(getTodayISO()),
-        dueDate: '',
-        noOrSku: '1',
+        factory: '',
         description: '',
-        qty: 1,
         purpose: '',
-        finishMaterial: '',
-        pic: 'Mr. Max',
-        status: 'In Progress',
-        note: '',
+        sampleType: '',
+        pickedForProduction: 'No',
+        qty: 1,
         source: 'manual'
       });
       saveMasterRecords();
@@ -2024,7 +2297,7 @@
       if (!rec) return;
       rec[field] = field === 'qty' ? (Number(value) || 0) : value;
       saveMasterRecords();
-      updateMasterKPIs();
+      updateMasterFactoryPills();
     }
 
     function deleteMasterRow(id) {
@@ -2034,38 +2307,32 @@
       showToast('Đã xóa dòng khỏi Master Database.', 'info');
     }
 
-    function updateMasterKPIs() {
-      const uniquePOs = new Set(masterRecords.map(r => r.po).filter(Boolean));
-      const totalItems = masterRecords.length;
-      const totalPcs = masterRecords.reduce((sum, r) => sum + (Number(r.qty) || 0), 0);
-
+    function updateMasterFactoryPills() {
       const factoryStats = {};
       masterRecords.forEach(r => {
         const f = (r.factory || 'Other').trim() || 'Other';
-        if (!factoryStats[f]) factoryStats[f] = { items: 0, pcs: 0, pos: new Set() };
+        if (!factoryStats[f]) factoryStats[f] = { items: 0, pos: new Set() };
         factoryStats[f].items += 1;
-        factoryStats[f].pcs += (Number(r.qty) || 0);
         if (r.po) factoryStats[f].pos.add(r.po);
       });
 
       const factoryNames = Object.keys(factoryStats).sort();
+      const currentFilter = document.getElementById('master-factory-filter')?.value || '';
 
-      document.getElementById('kpi-total-pos').textContent = uniquePOs.size;
-      document.getElementById('kpi-total-items').textContent = totalItems;
-      document.getElementById('kpi-total-pcs').textContent = totalPcs.toLocaleString();
-      document.getElementById('kpi-total-factories').textContent = factoryNames.length;
-      document.getElementById('kpi-factory-breakdown').textContent = factoryNames.join(', ') || '-';
-
-      // Render factory pills
       const pillsEl = document.getElementById('factory-summary-pills');
       if (pillsEl) {
         pillsEl.innerHTML = factoryNames.map(f => {
           const st = factoryStats[f];
+          const isSelected = currentFilter === f;
           return `
             <button type="button" onclick="filterByFactoryPill('${escapeHtml(f)}')"
-              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 text-xs text-slate-700 border border-slate-200 transition cursor-pointer">
-              <span class="font-bold text-slate-900">${escapeHtml(f)}</span>
-              <span class="text-slate-500">(${st.pos.size} PO • ${st.pcs} PCS)</span>
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs border transition cursor-pointer ${
+                isSelected
+                  ? 'bg-emerald-600 text-white border-emerald-600 font-semibold'
+                  : 'bg-slate-100 hover:bg-blue-50 text-slate-700 border-slate-200'
+              }">
+              <span class="font-bold">${escapeHtml(f)}</span>
+              <span class="${isSelected ? 'text-emerald-100' : 'text-slate-500'}">(${st.pos.size} PO • ${st.items} items)</span>
             </button>
           `;
         }).join('');
@@ -2080,8 +2347,22 @@
       }
     }
 
+    function resetMasterFilters() {
+      const searchEl = document.getElementById('master-search-input');
+      const facEl = document.getElementById('master-factory-filter');
+      const typeEl = document.getElementById('master-sampletype-filter');
+      const pickedEl = document.getElementById('master-picked-filter');
+      const sortEl = document.getElementById('master-sort-select');
+      if (searchEl) searchEl.value = '';
+      if (facEl) facEl.value = '';
+      if (typeEl) typeEl.value = '';
+      if (pickedEl) pickedEl.value = '';
+      if (sortEl) sortEl.value = 'default';
+      renderMasterTable();
+    }
+
     function renderMasterDashboard() {
-      updateMasterKPIs();
+      updateMasterFactoryPills();
 
       // Update Factory dropdown options
       const factorySelect = document.getElementById('master-factory-filter');
@@ -2092,34 +2373,86 @@
           factories.map(f => `<option value="${escapeHtml(f)}" ${f === currentVal ? 'selected' : ''}>${escapeHtml(f)}</option>`).join('');
       }
 
+      // Update Sample Type dropdown options
+      const sampleTypeSelect = document.getElementById('master-sampletype-filter');
+      if (sampleTypeSelect) {
+        const currentType = sampleTypeSelect.value;
+        const types = [...new Set(masterRecords.map(r => r.sampleType).filter(Boolean))].sort();
+        sampleTypeSelect.innerHTML = `<option value="">Tất cả Sample Type</option>` +
+          types.map(t => `<option value="${escapeHtml(t)}" ${t === currentType ? 'selected' : ''}>${escapeHtml(t)}</option>`).join('');
+      }
+
       renderMasterTable();
+    }
+
+    function getFilteredAndSortedMasterRecords() {
+      const search = (document.getElementById('master-search-input')?.value || '').toLowerCase().trim();
+      const factoryFilter = document.getElementById('master-factory-filter')?.value || '';
+      const sampleTypeFilter = document.getElementById('master-sampletype-filter')?.value || '';
+      const pickedFilter = document.getElementById('master-picked-filter')?.value || '';
+      const sortMode = document.getElementById('master-sort-select')?.value || 'default';
+
+      let list = masterRecords.filter(r => {
+        if (factoryFilter && r.factory !== factoryFilter) return false;
+        if (sampleTypeFilter && (r.sampleType || '') !== sampleTypeFilter) return false;
+        if (pickedFilter) {
+          const isYes = /^(yes|true|1|picked|x)$/i.test(String(r.pickedForProduction || '').trim());
+          if (pickedFilter === 'Yes' && !isYes) return false;
+          if (pickedFilter === 'No' && isYes) return false;
+        }
+        if (search) {
+          const hay = `${r.po} ${r.orderDate} ${r.factory} ${r.description} ${r.purpose} ${r.sampleType || ''} ${r.pickedForProduction || ''}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      });
+
+      if (sortMode !== 'default') {
+        list = [...list].sort((a, b) => {
+          if (sortMode === 'po-asc') return String(a.po || '').localeCompare(String(b.po || ''), undefined, { numeric: true });
+          if (sortMode === 'po-desc') return String(b.po || '').localeCompare(String(a.po || ''), undefined, { numeric: true });
+          if (sortMode === 'factory-asc') return String(a.factory || '').localeCompare(String(b.factory || ''));
+          if (sortMode === 'date-desc') {
+            const da = parseDateToTimestamp(a.orderDate);
+            const db = parseDateToTimestamp(b.orderDate);
+            return db - da;
+          }
+          return 0;
+        });
+      }
+
+      return list;
+    }
+
+    function parseDateToTimestamp(dateStr) {
+      if (!dateStr) return 0;
+      const parts = String(dateStr).split('/');
+      if (parts.length === 3) {
+        const dt = new Date(Number(parts[2]), Number(parts[0]) - 1, Number(parts[1]));
+        return isNaN(dt.getTime()) ? 0 : dt.getTime();
+      }
+      const dt = new Date(dateStr);
+      return isNaN(dt.getTime()) ? 0 : dt.getTime();
     }
 
     function renderMasterTable() {
       const tbody = document.getElementById('master-table-tbody');
       if (!tbody) return;
 
-      const search = (document.getElementById('master-search-input')?.value || '').toLowerCase().trim();
-      const factoryFilter = document.getElementById('master-factory-filter')?.value || '';
-      const statusFilter = document.getElementById('master-status-filter')?.value || '';
-
-      const filtered = masterRecords.filter(r => {
-        if (factoryFilter && r.factory !== factoryFilter) return false;
-        if (statusFilter && r.status !== statusFilter) return false;
-        if (search) {
-          const hay = `${r.po} ${r.factory} ${r.project} ${r.noOrSku} ${r.description} ${r.purpose} ${r.finishMaterial} ${r.pic} ${r.note}`.toLowerCase();
-          if (!hay.includes(search)) return false;
-        }
-        return true;
-      });
+      updateMasterFactoryPills();
+      const filtered = getFilteredAndSortedMasterRecords();
 
       const countEl = document.getElementById('master-filtered-count');
+      const totalEl = document.getElementById('master-total-count');
+      const exportBadge = document.getElementById('export-filtered-badge');
       if (countEl) countEl.textContent = filtered.length;
+      if (totalEl) totalEl.textContent = masterRecords.length;
+      if (exportBadge) exportBadge.textContent = filtered.length;
 
       if (filtered.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="14" class="py-10 text-center text-slate-400">
+            <td colspan="8" class="py-10 text-center text-slate-400">
               Chưa có dữ liệu khớp bộ lọc. Hãy bấm <b>"Nạp / Cập nhật từ file Excel (.xlsx)"</b> hoặc tạo Sample Order rồi bấm <b>"Lưu vào Master DB"</b>.
             </td>
           </tr>
@@ -2128,72 +2461,35 @@
       }
 
       tbody.innerHTML = filtered.map(r => {
-        const statusColors = {
-          'Completed': 'bg-emerald-50 text-emerald-700 border-emerald-200',
-          'In Progress': 'bg-blue-50 text-blue-700 border-blue-200',
-          'Delayed': 'bg-red-50 text-red-700 border-red-200',
-          'Pending': 'bg-amber-50 text-amber-700 border-amber-200'
-        };
-        const badgeClass = statusColors[r.status] || 'bg-slate-50 text-slate-700 border-slate-200';
-
         return `
           <tr class="hover:bg-slate-50/80 transition">
             <td class="p-2">
               <input type="text" value="${escapeHtml(r.po)}" onchange="updateMasterCell('${r.id}', 'po', this.value)"
-                class="w-20 px-2 py-1 font-semibold text-slate-900 bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-blue-400 rounded" />
-            </td>
-            <td class="p-2">
-              <input type="text" value="${escapeHtml(r.factory)}" onchange="updateMasterCell('${r.id}', 'factory', this.value)"
-                class="w-16 px-2 py-1 font-medium bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-blue-400 rounded" />
-            </td>
-            <td class="p-2">
-              <input type="text" value="${escapeHtml(r.project)}" onchange="updateMasterCell('${r.id}', 'project', this.value)"
-                class="w-28 px-2 py-1 bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-blue-400 rounded" />
+                class="w-24 px-2 py-1 font-semibold text-slate-900 bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-blue-400 rounded" />
             </td>
             <td class="p-2">
               <input type="text" value="${escapeHtml(r.orderDate)}" onchange="updateMasterCell('${r.id}', 'orderDate', this.value)"
-                class="w-24 px-2 py-1 bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-blue-400 rounded" />
+                class="w-28 px-2 py-1 bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-blue-400 rounded" />
             </td>
             <td class="p-2">
-              <input type="text" value="${escapeHtml(r.dueDate)}" onchange="updateMasterCell('${r.id}', 'dueDate', this.value)"
-                class="w-24 px-2 py-1 bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-blue-400 rounded" />
-            </td>
-            <td class="p-2">
-              <input type="text" value="${escapeHtml(r.noOrSku)}" onchange="updateMasterCell('${r.id}', 'noOrSku', this.value)"
+              <input type="text" value="${escapeHtml(r.factory)}" onchange="updateMasterCell('${r.id}', 'factory', this.value)"
                 class="w-20 px-2 py-1 font-medium bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-blue-400 rounded" />
             </td>
             <td class="p-2">
               <input type="text" value="${escapeHtml(r.description)}" onchange="updateMasterCell('${r.id}', 'description', this.value)"
-                class="w-full min-w-[200px] px-2 py-1 bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-blue-400 rounded" />
-            </td>
-            <td class="p-2 text-center">
-              <input type="number" value="${escapeHtml(r.qty)}" onchange="updateMasterCell('${r.id}', 'qty', this.value)"
-                class="w-14 px-1.5 py-1 text-center font-bold text-red-600 bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-blue-400 rounded" />
+                class="w-full min-w-[240px] px-2 py-1 bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-blue-400 rounded" />
             </td>
             <td class="p-2">
               <input type="text" value="${escapeHtml(r.purpose)}" onchange="updateMasterCell('${r.id}', 'purpose', this.value)"
-                class="w-full px-2 py-1 bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-blue-400 rounded" />
+                class="w-full min-w-[140px] px-2 py-1 bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-blue-400 rounded" />
             </td>
             <td class="p-2">
-              <input type="text" value="${escapeHtml(r.finishMaterial)}" onchange="updateMasterCell('${r.id}', 'finishMaterial', this.value)"
-                class="w-full px-2 py-1 bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-blue-400 rounded" />
+              <input type="text" value="${escapeHtml(r.sampleType || '')}" onchange="updateMasterCell('${r.id}', 'sampleType', this.value)"
+                class="w-full min-w-[130px] px-2 py-1 bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-blue-400 rounded" />
             </td>
             <td class="p-2">
-              <input type="text" value="${escapeHtml(r.pic)}" onchange="updateMasterCell('${r.id}', 'pic', this.value)"
-                class="w-24 px-2 py-1 bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-blue-400 rounded" />
-            </td>
-            <td class="p-2">
-              <select onchange="updateMasterCell('${r.id}', 'status', this.value); renderMasterTable();"
-                class="px-2 py-1 rounded-lg border font-semibold text-[11px] cursor-pointer ${badgeClass}">
-                <option value="In Progress" ${r.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
-                <option value="Completed" ${r.status === 'Completed' ? 'selected' : ''}>Completed</option>
-                <option value="Delayed" ${r.status === 'Delayed' ? 'selected' : ''}>Delayed</option>
-                <option value="Pending" ${r.status === 'Pending' ? 'selected' : ''}>Pending</option>
-              </select>
-            </td>
-            <td class="p-2">
-              <input type="text" value="${escapeHtml(r.note)}" onchange="updateMasterCell('${r.id}', 'note', this.value)"
-                class="w-full px-2 py-1 bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-blue-400 rounded" />
+              <input type="text" value="${escapeHtml(r.pickedForProduction || '')}" onchange="updateMasterCell('${r.id}', 'pickedForProduction', this.value)"
+                class="w-32 px-2 py-1 text-center font-medium bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-blue-400 rounded" />
             </td>
             <td class="p-2 text-center">
               <button type="button" onclick="deleteMasterRow('${r.id}')" class="p-1 text-slate-400 hover:text-red-600 rounded transition cursor-pointer" title="Xóa dòng">
@@ -2207,20 +2503,22 @@
       if (window.lucide) lucide.createIcons();
     }
 
-    async function exportMasterDashboardExcel() {
-      if (masterRecords.length === 0) {
-        showToast('Master Database đang trống. Hãy nạp file Excel hoặc thêm dữ liệu trước.', 'warning');
+    // Export ONLY the currently filtered/sorted records in Master DB
+    async function exportFilteredMasterExcel() {
+      const filteredRecords = getFilteredAndSortedMasterRecords();
+      if (filteredRecords.length === 0) {
+        showToast('Không có dữ liệu nào đang hiển thị để xuất Excel.', 'warning');
         return;
       }
 
       const btn = document.getElementById('export-master-btn');
       const origHtml = btn.innerHTML;
       btn.disabled = true;
-      btn.innerHTML = `<span>Đang xuất Dashboard...</span>`;
+      btn.innerHTML = `<span>Đang xuất Excel...</span>`;
 
       try {
         const workbook = new ExcelJS.Workbook();
-        workbook.creator = 'iAtelier Sample Order & Master Dashboard';
+        workbook.creator = 'iAtelier Sample Order & Master DB';
         workbook.created = new Date();
 
         const thinBorder = {
@@ -2230,126 +2528,18 @@
           right: { style: 'thin', color: { argb: 'FFD1D5DB' } }
         };
 
-        // =====================================================================
-        // SHEET 1: DASHBOARD SUMMARY
-        // =====================================================================
-        const dashWs = workbook.addWorksheet('Dashboard', {
-          views: [{ showGridLines: true }]
-        });
-
-        dashWs.columns = [
-          { width: 4 },
-          { width: 22 },
-          { width: 18 },
-          { width: 18 },
-          { width: 18 },
-          { width: 18 },
-          { width: 22 }
-        ];
-
-        dashWs.mergeCells('B2:G2');
-        dashWs.getCell('B2').value = 'iATELIER SAMPLE ORDERS - MASTER DASHBOARD';
-        dashWs.getCell('B2').font = { name: 'Arial', size: 18, bold: true, color: { argb: 'FFFFFFFF' } };
-        dashWs.getCell('B2').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
-        dashWs.getCell('B2').alignment = { horizontal: 'center', vertical: 'middle' };
-        dashWs.getRow(2).height = 36;
-
-        dashWs.mergeCells('B3:G3');
-        dashWs.getCell('B3').value = `Updated on: ${formatDateMMDDYYYY(getTodayISO())}`;
-        dashWs.getCell('B3').font = { name: 'Arial', size: 11, italic: true, color: { argb: 'FF475569' } };
-        dashWs.getCell('B3').alignment = { horizontal: 'right', vertical: 'middle' };
-        dashWs.getRow(3).height = 22;
-
-        // KPI Summary Block
-        const uniquePOs = new Set(masterRecords.map(r => r.po).filter(Boolean)).size;
-        const totalItems = masterRecords.length;
-        const totalPcs = masterRecords.reduce((s, r) => s + (Number(r.qty) || 0), 0);
-        const completedCount = masterRecords.filter(r => r.status === 'Completed').length;
-
-        const kpiHeaders = ['Total Sample POs', 'Total Sample Items', 'Total Quantity (PCS)', 'Completed Items', 'In Progress / Open'];
-        const kpiValues = [uniquePOs, totalItems, totalPcs, completedCount, totalItems - completedCount];
-
-        dashWs.getRow(5).height = 24;
-        dashWs.getRow(6).height = 32;
-        kpiHeaders.forEach((h, i) => {
-          const cHead = dashWs.getCell(5, i + 2);
-          cHead.value = h;
-          cHead.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF334155' } };
-          cHead.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
-          cHead.alignment = { horizontal: 'center', vertical: 'middle' };
-          cHead.border = thinBorder;
-
-          const cVal = dashWs.getCell(6, i + 2);
-          cVal.value = kpiValues[i];
-          cVal.font = { name: 'Arial', size: 16, bold: true, color: { argb: 'FF0F172A' } };
-          cVal.alignment = { horizontal: 'center', vertical: 'middle' };
-          cVal.border = thinBorder;
-        });
-
-        // Summary by Factory Table
-        dashWs.getCell('B8').value = 'SUMMARY BY FACTORY';
-        dashWs.getCell('B8').font = { name: 'Arial', size: 12, bold: true, color: { argb: 'FF0F172A' } };
-        dashWs.getRow(8).height = 24;
-
-        const fHeaders = ['Factory', 'Total POs', 'Total Items', 'Total Qty (PCS)', 'Completed', 'In Progress'];
-        dashWs.getRow(9).height = 26;
-        fHeaders.forEach((h, i) => {
-          const cell = dashWs.getCell(9, i + 2);
-          cell.value = h;
-          cell.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
-          cell.alignment = { horizontal: 'center', vertical: 'middle' };
-          cell.border = thinBorder;
-        });
-
-        const byFactory = {};
-        masterRecords.forEach(r => {
-          const f = (r.factory || 'Unassigned').trim() || 'Unassigned';
-          if (!byFactory[f]) byFactory[f] = { pos: new Set(), items: 0, pcs: 0, completed: 0, open: 0 };
-          if (r.po) byFactory[f].pos.add(r.po);
-          byFactory[f].items += 1;
-          byFactory[f].pcs += (Number(r.qty) || 0);
-          if (r.status === 'Completed') byFactory[f].completed += 1;
-          else byFactory[f].open += 1;
-        });
-
-        let dashRowIdx = 10;
-        Object.keys(byFactory).sort().forEach(fName => {
-          const st = byFactory[fName];
-          const row = dashWs.getRow(dashRowIdx);
-          row.height = 22;
-          const vals = [fName, st.pos.size, st.items, st.pcs, st.completed, st.open];
-          vals.forEach((v, i) => {
-            const cell = row.getCell(i + 2);
-            cell.value = v;
-            cell.font = { name: 'Arial', size: 11, bold: i === 0 };
-            cell.alignment = { horizontal: i === 0 ? 'left' : 'center', vertical: 'middle' };
-            cell.border = thinBorder;
-          });
-          dashRowIdx++;
-        });
-
-        // =====================================================================
-        // SHEET 2: MASTER DATA
-        // =====================================================================
-        const dataWs = workbook.addWorksheet('Master Data', {
+        const dataWs = workbook.addWorksheet('Sample orders', {
           views: [{ state: 'frozen', ySplit: 1, showGridLines: true }]
         });
 
         dataWs.columns = [
-          { header: 'Sample PO', key: 'po', width: 15 },
+          { header: 'Order no.', key: 'po', width: 16 },
+          { header: 'Date of Request', key: 'orderDate', width: 18 },
           { header: 'Factory', key: 'factory', width: 14 },
-          { header: 'Project', key: 'project', width: 22 },
-          { header: 'Order Date', key: 'orderDate', width: 15 },
-          { header: 'Due Date', key: 'dueDate', width: 15 },
-          { header: 'No. / SKU', key: 'noOrSku', width: 15 },
-          { header: 'Description', key: 'description', width: 45 },
-          { header: 'Total Qty (PCS)', key: 'qty', width: 16 },
-          { header: 'Purpose', key: 'purpose', width: 24 },
-          { header: 'Finish / Material', key: 'finishMaterial', width: 28 },
-          { header: 'Person in Charge', key: 'pic', width: 26 },
-          { header: 'Status', key: 'status', width: 16 },
-          { header: 'Note', key: 'note', width: 28 }
+          { header: 'Item Name', key: 'description', width: 48 },
+          { header: 'Purpose', key: 'purpose', width: 26 },
+          { header: 'Sample Type', key: 'sampleType', width: 22 },
+          { header: 'Picked for Production', key: 'pickedForProduction', width: 22 }
         ];
 
         const headerRow = dataWs.getRow(1);
@@ -2361,32 +2551,26 @@
           cell.border = thinBorder;
         });
 
-        masterRecords.forEach((rec) => {
+        filteredRecords.forEach((rec) => {
           const r = dataWs.addRow({
             po: rec.po,
-            factory: rec.factory,
-            project: rec.project,
             orderDate: rec.orderDate,
-            dueDate: rec.dueDate,
-            noOrSku: rec.noOrSku,
+            factory: rec.factory,
             description: rec.description,
-            qty: Number(rec.qty) || 0,
             purpose: rec.purpose,
-            finishMaterial: rec.finishMaterial,
-            pic: rec.pic,
-            status: rec.status,
-            note: rec.note
+            sampleType: rec.sampleType || '',
+            pickedForProduction: rec.pickedForProduction || ''
           });
           r.height = 24;
           r.eachCell((cell, colNumber) => {
             cell.font = {
               name: 'Arial',
               size: 10,
-              bold: colNumber === 1 || colNumber === 8,
-              color: { argb: colNumber === 8 ? 'FFDC2626' : 'FF0F172A' }
+              bold: colNumber === 1,
+              color: { argb: 'FF0F172A' }
             };
             cell.alignment = {
-              horizontal: [1, 2, 4, 5, 6, 8, 12].includes(colNumber) ? 'center' : 'left',
+              horizontal: [1, 2, 3, 7].includes(colNumber) ? 'center' : 'left',
               vertical: 'middle',
               wrapText: true
             };
@@ -2399,8 +2583,11 @@
           type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         });
 
+        const factoryFilter = document.getElementById('master-factory-filter')?.value || '';
+        const filterTag = factoryFilter ? `_${sanitizeFilename(factoryFilter)}` : '_Filtered';
         const todayTag = getTodayISO();
-        const filename = `Sample_Orders_Dashboard_${todayTag}.xlsx`;
+        const filename = `Sample_Orders_MasterDB${filterTag}_${todayTag}.xlsx`;
+
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -2410,10 +2597,545 @@
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
 
-        showToast(`Đã xuất file Master Dashboard: ${filename}`, 'success');
+        showToast(`Đã xuất ${filteredRecords.length} dòng đang lọc ra file: ${filename}`, 'success');
       } catch (err) {
         console.error(err);
-        showToast('Lỗi khi xuất file Master Dashboard: ' + err.message, 'error');
+        showToast('Lỗi khi xuất file Master DB: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    // =========================================================================
+    // VIEW 3: FACTORY DASHBOARD ANALYTICS & EXCEL EXPORT
+    // =========================================================================
+    function computeDashboardMetrics() {
+      const isPickedYes = (val) => /^(yes|true|1|picked|x)$/i.test(String(val || '').trim());
+
+      const uniqueOrders = new Set(masterRecords.map(r => r.po).filter(Boolean));
+      const totalItems = masterRecords.length;
+      const totalPicked = masterRecords.filter(r => isPickedYes(r.pickedForProduction)).length;
+      const pickRate = totalItems > 0 ? ((totalPicked / totalItems) * 100).toFixed(1) : '0.0';
+
+      // Group by Factory
+      const factoryMap = {};
+      masterRecords.forEach(r => {
+        const fac = (r.factory || 'Unknown').trim() || 'Unknown';
+        if (!factoryMap[fac]) {
+          factoryMap[fac] = {
+            factory: fac,
+            orders: new Set(),
+            items: 0,
+            picked: 0,
+            latestDate: '',
+            latestTs: 0
+          };
+        }
+        if (r.po) factoryMap[fac].orders.add(r.po);
+        factoryMap[fac].items += 1;
+        if (isPickedYes(r.pickedForProduction)) factoryMap[fac].picked += 1;
+
+        const ts = parseDateToTimestamp(r.orderDate);
+        if (ts >= factoryMap[fac].latestTs && r.orderDate) {
+          factoryMap[fac].latestTs = ts;
+          factoryMap[fac].latestDate = r.orderDate;
+        }
+      });
+
+      const factoryList = Object.values(factoryMap)
+        .map(f => ({
+          factory: f.factory,
+          orderCount: f.orders.size,
+          itemCount: f.items,
+          sharePct: totalItems > 0 ? ((f.items / totalItems) * 100).toFixed(1) : '0.0',
+          pickedCount: f.picked,
+          notPickedCount: f.items - f.picked,
+          pickRatePct: f.items > 0 ? ((f.picked / f.items) * 100).toFixed(1) : '0.0',
+          latestDate: f.latestDate || '-'
+        }))
+        .sort((a, b) => b.itemCount - a.itemCount);
+
+      // Group by Sample Type
+      const typeMap = {};
+      masterRecords.forEach(r => {
+        const st = (r.sampleType || 'Unspecified').trim() || 'Unspecified';
+        if (!typeMap[st]) typeMap[st] = { label: st, orders: new Set(), items: 0, picked: 0 };
+        if (r.po) typeMap[st].orders.add(r.po);
+        typeMap[st].items += 1;
+        if (isPickedYes(r.pickedForProduction)) typeMap[st].picked += 1;
+      });
+      const sampleTypeList = Object.values(typeMap)
+        .map(t => ({
+          label: t.label,
+          orderCount: t.orders.size,
+          itemCount: t.items,
+          pickedCount: t.picked,
+          pickRatePct: t.items > 0 ? ((t.picked / t.items) * 100).toFixed(1) : '0.0'
+        }))
+        .sort((a, b) => b.itemCount - a.itemCount);
+
+      // Group by Purpose
+      const purposeMap = {};
+      masterRecords.forEach(r => {
+        const pur = (r.purpose || 'Unspecified').trim() || 'Unspecified';
+        if (!purposeMap[pur]) purposeMap[pur] = { label: pur, orders: new Set(), items: 0, picked: 0 };
+        if (r.po) purposeMap[pur].orders.add(r.po);
+        purposeMap[pur].items += 1;
+        if (isPickedYes(r.pickedForProduction)) purposeMap[pur].picked += 1;
+      });
+      const purposeList = Object.values(purposeMap)
+        .map(p => ({
+          label: p.label,
+          orderCount: p.orders.size,
+          itemCount: p.items,
+          pickedCount: p.picked,
+          sharePct: totalItems > 0 ? ((p.items / totalItems) * 100).toFixed(1) : '0.0'
+        }))
+        .sort((a, b) => b.itemCount - a.itemCount);
+
+      // Group by Month (MM/YYYY)
+      const monthMap = {};
+      masterRecords.forEach(r => {
+        let monthKey = 'Unknown';
+        let sortKey = 0;
+        const parts = String(r.orderDate || '').split('/');
+        if (parts.length === 3) {
+          const mm = parts[0].padStart(2, '0');
+          const yyyy = parts[2];
+          monthKey = `${mm}/${yyyy}`;
+          sortKey = Number(yyyy) * 100 + Number(mm);
+        }
+        if (!monthMap[monthKey]) {
+          monthMap[monthKey] = { month: monthKey, sortKey, orders: new Set(), items: 0, picked: 0 };
+        }
+        if (r.po) monthMap[monthKey].orders.add(r.po);
+        monthMap[monthKey].items += 1;
+        if (isPickedYes(r.pickedForProduction)) monthMap[monthKey].picked += 1;
+      });
+      const monthlyList = Object.values(monthMap)
+        .map(m => ({
+          month: m.month,
+          sortKey: m.sortKey,
+          orderCount: m.orders.size,
+          itemCount: m.items,
+          pickedCount: m.picked
+        }))
+        .sort((a, b) => a.sortKey - b.sortKey);
+
+      return {
+        totalOrders: uniqueOrders.size,
+        totalItems,
+        activeFactories: factoryList.length,
+        totalPicked,
+        pickRate,
+        factoryList,
+        sampleTypeList,
+        purposeList,
+        monthlyList
+      };
+    }
+
+    function renderFactoryDashboardView() {
+      const m = computeDashboardMetrics();
+
+      document.getElementById('dash-kpi-orders').textContent = m.totalOrders.toLocaleString();
+      document.getElementById('dash-kpi-items').textContent = m.totalItems.toLocaleString();
+      document.getElementById('dash-kpi-factories').textContent = m.activeFactories.toLocaleString();
+      document.getElementById('dash-kpi-picked').textContent = m.totalPicked.toLocaleString();
+      document.getElementById('dash-kpi-pickrate').textContent = `${m.pickRate}%`;
+
+      // 1. Factory Table
+      const facTbody = document.getElementById('dash-factory-tbody');
+      const facTfoot = document.getElementById('dash-factory-tfoot');
+
+      if (m.factoryList.length === 0) {
+        facTbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">Chưa có dữ liệu trong Master DB để tổng hợp Dashboard.</td></tr>`;
+        facTfoot.innerHTML = '';
+      } else {
+        facTbody.innerHTML = m.factoryList.map(row => `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-2.5 px-4 font-bold text-slate-900">${escapeHtml(row.factory)}</td>
+            <td class="py-2.5 px-4 text-center font-semibold text-slate-700">${row.orderCount}</td>
+            <td class="py-2.5 px-4 text-center font-bold text-blue-600">${row.itemCount}</td>
+            <td class="py-2.5 px-4 text-center text-slate-600">${row.sharePct}%</td>
+            <td class="py-2.5 px-4 text-center font-semibold text-emerald-600">${row.pickedCount}</td>
+            <td class="py-2.5 px-4 text-center text-slate-500">${row.notPickedCount}</td>
+            <td class="py-2.5 px-4 text-center">
+              <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">${row.pickRatePct}%</span>
+            </td>
+            <td class="py-2.5 px-4 text-center text-slate-600">${escapeHtml(row.latestDate)}</td>
+          </tr>
+        `).join('');
+
+        facTfoot.innerHTML = `
+          <tr>
+            <td class="py-3 px-4">GRAND TOTAL</td>
+            <td class="py-3 px-4 text-center">${m.totalOrders}</td>
+            <td class="py-3 px-4 text-center text-blue-700">${m.totalItems}</td>
+            <td class="py-3 px-4 text-center">100.0%</td>
+            <td class="py-3 px-4 text-center text-emerald-700">${m.totalPicked}</td>
+            <td class="py-3 px-4 text-center">${m.totalItems - m.totalPicked}</td>
+            <td class="py-3 px-4 text-center text-indigo-700">${m.pickRate}%</td>
+            <td class="py-3 px-4 text-center">-</td>
+          </tr>
+        `;
+      }
+
+      // 2. Factory by Order Workload Chart
+      renderFactoryWorkloadChart(m.factoryList);
+    }
+
+    function renderFactoryWorkloadChart(factoryList, targetCanvas = null) {
+      const canvas = targetCanvas || document.getElementById('factory-workload-canvas');
+      const emptyEl = document.getElementById('dash-workload-empty');
+      const wrapEl = document.getElementById('dash-workload-chart-wrap');
+      if (!canvas) return;
+
+      const sortedByOrders = [...factoryList].sort((a, b) => b.orderCount - a.orderCount);
+
+      if (!targetCanvas) {
+        if (sortedByOrders.length === 0) {
+          if (emptyEl) emptyEl.classList.remove('hidden');
+          if (wrapEl) wrapEl.classList.add('hidden');
+          return;
+        } else {
+          if (emptyEl) emptyEl.classList.add('hidden');
+          if (wrapEl) wrapEl.classList.remove('hidden');
+        }
+      }
+
+      const dpr = targetCanvas ? 2 : (window.devicePixelRatio || 1);
+      const containerWidth = targetCanvas ? 960 : Math.max(640, (wrapEl?.clientWidth || 900), sortedByOrders.length * 76 + 120);
+      const cssWidth = containerWidth;
+      const cssHeight = 360;
+
+      canvas.width = cssWidth * dpr;
+      canvas.height = cssHeight * dpr;
+      if (!targetCanvas) {
+        canvas.style.width = `${cssWidth}px`;
+        canvas.style.height = `${cssHeight}px`;
+      }
+
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      // Clean white background
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, cssWidth, cssHeight);
+
+      const padLeft = 68;
+      const padRight = 28;
+      const padTop = 34;
+      const padBottom = 64;
+      const plotW = cssWidth - padLeft - padRight;
+      const plotH = cssHeight - padTop - padBottom;
+
+      const maxOrders = Math.max(1, ...sortedByOrders.map(f => f.orderCount));
+      const niceStep = Math.max(1, Math.ceil(maxOrders / 5));
+      const yMax = niceStep * 5;
+
+      // Y-axis title ("No. of Orders")
+      ctx.save();
+      ctx.fillStyle = '#475569';
+      ctx.font = 'bold 12px Inter, Arial, sans-serif';
+      ctx.translate(20, padTop + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = 'center';
+      ctx.fillText('No. of Orders', 0, 0);
+      ctx.restore();
+
+      // Horizontal Gridlines & Y-axis labels
+      ctx.font = '11px Inter, Arial, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+
+      for (let i = 0; i <= 5; i++) {
+        const val = i * niceStep;
+        const y = padTop + plotH - (val / yMax) * plotH;
+
+        ctx.strokeStyle = i === 0 ? '#94A3B8' : '#E2E8F0';
+        ctx.lineWidth = i === 0 ? 1.5 : 1;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(padLeft + plotW, y);
+        ctx.stroke();
+
+        ctx.fillStyle = '#64748B';
+        ctx.fillText(String(val), padLeft - 10, y);
+      }
+
+      // Y-axis vertical line
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(padLeft, padTop);
+      ctx.lineTo(padLeft, padTop + plotH);
+      ctx.stroke();
+
+      // Bars & X-axis Factory labels
+      const count = sortedByOrders.length;
+      const slotW = plotW / count;
+      const barW = Math.min(54, Math.max(22, slotW * 0.54));
+
+      sortedByOrders.forEach((f, idx) => {
+        const centerX = padLeft + slotW * idx + slotW / 2;
+        const barH = (f.orderCount / yMax) * plotH;
+        const barX = centerX - barW / 2;
+        const barY = padTop + plotH - barH;
+
+        // Bar gradient fill
+        const grad = ctx.createLinearGradient(0, barY, 0, padTop + plotH);
+        grad.addColorStop(0, '#4F46E5');
+        grad.addColorStop(1, '#3B82F6');
+        ctx.fillStyle = grad;
+
+        // Rounded top bar
+        const r = Math.min(6, barW / 2, barH);
+        ctx.beginPath();
+        ctx.moveTo(barX, padTop + plotH);
+        ctx.lineTo(barX, barY + r);
+        ctx.quadraticCurveTo(barX, barY, barX + r, barY);
+        ctx.lineTo(barX + barW - r, barY);
+        ctx.quadraticCurveTo(barX + barW, barY, barX + barW, barY + r);
+        ctx.lineTo(barX + barW, padTop + plotH);
+        ctx.closePath();
+        ctx.fill();
+
+        // Data value label on top of each bar
+        ctx.fillStyle = '#0F172A';
+        ctx.font = 'bold 12px Inter, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(String(f.orderCount), centerX, barY - 6);
+
+        // X-axis Factory Name label
+        ctx.fillStyle = '#1E293B';
+        ctx.font = 'bold 11px Inter, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(f.factory, centerX, padTop + plotH + 10);
+      });
+
+      // X-axis title ("Factory")
+      ctx.fillStyle = '#475569';
+      ctx.font = 'bold 12px Inter, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('Factory', padLeft + plotW / 2, cssHeight - 8);
+
+      ctx.restore();
+    }
+
+    window.addEventListener('resize', () => {
+      const dashView = document.getElementById('view-dashboard');
+      if (dashView && !dashView.classList.contains('hidden')) {
+        const m = computeDashboardMetrics();
+        renderFactoryWorkloadChart(m.factoryList);
+      }
+    });
+
+    async function exportFactoryDashboardExcel() {
+      if (masterRecords.length === 0) {
+        showToast('Master DB đang trống. Hãy nạp dữ liệu trước khi xuất Dashboard.', 'warning');
+        return;
+      }
+
+      const btn = document.getElementById('export-dashboard-btn');
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<span>Đang tạo Factory Dashboard...</span>`;
+
+      try {
+        const m = computeDashboardMetrics();
+        const workbook = new ExcelJS.Workbook();
+        workbook.creator = 'iAtelier Sample Order & Factory Dashboard';
+        workbook.created = new Date();
+
+        const thinBorder = {
+          top: { style: 'thin', color: { argb: 'FFD1D5DB' } },
+          bottom: { style: 'thin', color: { argb: 'FFD1D5DB' } },
+          left: { style: 'thin', color: { argb: 'FFD1D5DB' } },
+          right: { style: 'thin', color: { argb: 'FFD1D5DB' } }
+        };
+
+        // TAB 1: FACTORY DASHBOARD
+        const dashWs = workbook.addWorksheet('Factory Dashboard', {
+          views: [{ showGridLines: true }]
+        });
+
+        dashWs.columns = [
+          { width: 24 },
+          { width: 20 },
+          { width: 18 },
+          { width: 18 },
+          { width: 24 },
+          { width: 22 },
+          { width: 18 },
+          { width: 20 }
+        ];
+
+        // Title
+        dashWs.mergeCells('A1:H1');
+        dashWs.getCell('A1').value = `iATELIER SAMPLE ORDERS — FACTORY DASHBOARD (Updated: ${formatDateMMDDYYYY(getTodayISO())})`;
+        dashWs.getCell('A1').font = { name: 'Arial', size: 15, bold: true, color: { argb: 'FFFFFFFF' } };
+        dashWs.getCell('A1').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+        dashWs.getCell('A1').alignment = { horizontal: 'left', vertical: 'middle' };
+        dashWs.getRow(1).height = 34;
+
+        // KPI Summary Row (Rows 3-4)
+        const kpis = [
+          { label: 'Total Sample Orders', val: m.totalOrders },
+          { label: 'Total Sample Items', val: m.totalItems },
+          { label: 'Active Factories', val: m.activeFactories },
+          { label: 'Picked for Production', val: m.totalPicked },
+          { label: 'Production Pick Rate', val: `${m.pickRate}%` }
+        ];
+        dashWs.getRow(3).height = 22;
+        dashWs.getRow(4).height = 28;
+        kpis.forEach((k, idx) => {
+          const cLabel = dashWs.getCell(3, idx + 1);
+          cLabel.value = k.label;
+          cLabel.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF475569' } };
+          cLabel.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+          cLabel.alignment = { horizontal: 'center', vertical: 'middle' };
+          cLabel.border = thinBorder;
+
+          const cVal = dashWs.getCell(4, idx + 1);
+          cVal.value = k.val;
+          cVal.font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FF0F172A' } };
+          cVal.alignment = { horizontal: 'center', vertical: 'middle' };
+          cVal.border = thinBorder;
+        });
+
+        // Section 1: Factory Performance Summary
+        dashWs.getCell('A6').value = '1. FACTORY PERFORMANCE SUMMARY';
+        dashWs.getCell('A6').font = { name: 'Arial', size: 12, bold: true, color: { argb: 'FF0F172A' } };
+        dashWs.getRow(6).height = 24;
+
+        const facHeaders = ['Factory', 'Sample Orders', 'Total Items', '% Share', 'Picked for Production', 'Not Picked', 'Pick Rate (%)', 'Latest Request'];
+        const facHeaderRow = dashWs.getRow(7);
+        facHeaderRow.height = 26;
+        facHeaders.forEach((h, i) => {
+          const cell = facHeaderRow.getCell(i + 1);
+          cell.value = h;
+          cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+          cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+          cell.border = thinBorder;
+        });
+
+        let curRow = 8;
+        m.factoryList.forEach(f => {
+          const r = dashWs.getRow(curRow);
+          r.height = 22;
+          const vals = [f.factory, f.orderCount, f.itemCount, `${f.sharePct}%`, f.pickedCount, f.notPickedCount, `${f.pickRatePct}%`, f.latestDate];
+          vals.forEach((v, i) => {
+            const cell = r.getCell(i + 1);
+            cell.value = v;
+            cell.font = { name: 'Arial', size: 10, bold: i === 0 };
+            cell.alignment = { horizontal: i === 0 ? 'left' : 'center', vertical: 'middle' };
+            cell.border = thinBorder;
+          });
+          curRow++;
+        });
+
+        // Grand Total Row
+        const totRow = dashWs.getRow(curRow);
+        totRow.height = 24;
+        const totVals = ['GRAND TOTAL', m.totalOrders, m.totalItems, '100.0%', m.totalPicked, m.totalItems - m.totalPicked, `${m.pickRate}%`, '-'];
+        totVals.forEach((v, i) => {
+          const cell = totRow.getCell(i + 1);
+          cell.value = v;
+          cell.font = { name: 'Arial', size: 10, bold: true };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+          cell.alignment = { horizontal: i === 0 ? 'left' : 'center', vertical: 'middle' };
+          cell.border = thinBorder;
+        });
+
+        // Section 2: Factory by Order Workload Chart Image
+        curRow += 2;
+        dashWs.getCell(curRow, 1).value = '2. FACTORY BY ORDER WORKLOAD';
+        dashWs.getCell(curRow, 1).font = { name: 'Arial', size: 12, bold: true, color: { argb: 'FF0F172A' } };
+        dashWs.getRow(curRow).height = 24;
+
+        const offCanvas = document.createElement('canvas');
+        renderFactoryWorkloadChart(m.factoryList, offCanvas);
+        const chartBuffer = await new Promise((resolve) => {
+          offCanvas.toBlob(async (blob) => {
+            resolve(await blob.arrayBuffer());
+          }, 'image/png');
+        });
+        const chartImgId = workbook.addImage({
+          buffer: chartBuffer,
+          extension: 'png'
+        });
+        dashWs.addImage(chartImgId, {
+          tl: { col: 0, row: curRow },
+          ext: { width: 880, height: 330 }
+        });
+
+        // TAB 2: FULL SAMPLE ORDERS MASTER DATA
+        const dataWs = workbook.addWorksheet('Sample orders', {
+          views: [{ state: 'frozen', ySplit: 1, showGridLines: true }]
+        });
+        dataWs.columns = [
+          { header: 'Order no.', key: 'po', width: 16 },
+          { header: 'Date of Request', key: 'orderDate', width: 18 },
+          { header: 'Factory', key: 'factory', width: 14 },
+          { header: 'Item Name', key: 'description', width: 48 },
+          { header: 'Purpose', key: 'purpose', width: 26 },
+          { header: 'Sample Type', key: 'sampleType', width: 22 },
+          { header: 'Picked for Production', key: 'pickedForProduction', width: 22 }
+        ];
+        const dHeader = dataWs.getRow(1);
+        dHeader.height = 28;
+        dHeader.eachCell((cell) => {
+          cell.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+          cell.alignment = { horizontal: 'center', vertical: 'middle' };
+          cell.border = thinBorder;
+        });
+        masterRecords.forEach(rec => {
+          const r = dataWs.addRow({
+            po: rec.po,
+            orderDate: rec.orderDate,
+            factory: rec.factory,
+            description: rec.description,
+            purpose: rec.purpose,
+            sampleType: rec.sampleType || '',
+            pickedForProduction: rec.pickedForProduction || ''
+          });
+          r.height = 23;
+          r.eachCell((cell, colNumber) => {
+            cell.font = { name: 'Arial', size: 10, bold: colNumber === 1 };
+            cell.alignment = { horizontal: [1, 2, 3, 7].includes(colNumber) ? 'center' : 'left', vertical: 'middle', wrapText: true };
+            cell.border = thinBorder;
+          });
+        });
+
+        const buffer = await workbook.xlsx.writeBuffer();
+        const blob = new Blob([buffer], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        });
+
+        const todayTag = getTodayISO();
+        const filename = `Factory_Dashboard_${todayTag}.xlsx`;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        showToast(`Đã xuất file Factory Dashboard: ${filename}`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Lỗi khi xuất file Factory Dashboard: ' + err.message, 'error');
       } finally {
         btn.disabled = false;
         btn.innerHTML = origHtml;
