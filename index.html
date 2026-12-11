@@ -2103,7 +2103,7 @@
 
       validItems.forEach((item) => {
         const skuPrefix = item.col1Type === 'SKU' && item.sku ? `[${item.sku}] ` : '';
-        masterRecords.unshift({
+        masterRecords.push({
           id: createId(),
           po: po,
           orderDate: orderDate,
@@ -2244,9 +2244,9 @@
             return;
           }
 
-          // Replace previous excel_import batch with the newly uploaded master file while keeping newly created app_form orders
+          // Replace previous excel_import batch with the newly uploaded master file while keeping newly created app_form orders at the bottom
           const appCreatedRecords = masterRecords.filter(r => r.source === 'app_form' || r.source === 'manual');
-          masterRecords = [...appCreatedRecords, ...imported];
+          masterRecords = [...imported, ...appCreatedRecords];
 
           saveMasterRecords();
           renderMasterDashboard();
@@ -2276,7 +2276,7 @@
     }
 
     function addMasterRowManual() {
-      masterRecords.unshift({
+      masterRecords.push({
         id: createId(),
         po: '26-xxx',
         orderDate: formatDateMMDDYYYY(getTodayISO()),
