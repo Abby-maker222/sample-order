@@ -635,6 +635,14 @@
           </select>
 
           <select
+            id="master-month-filter"
+            onchange="renderMasterTable()"
+            class="px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:border-blue-500 cursor-pointer"
+          >
+            <option value="">Tất cả Tháng (Month)</option>
+          </select>
+
+          <select
             id="master-sampletype-filter"
             onchange="renderMasterTable()"
             class="px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:border-blue-500 cursor-pointer"
@@ -694,8 +702,10 @@
               <th class="py-3 px-3 font-semibold whitespace-nowrap">Order no.</th>
               <th class="py-3 px-3 font-semibold whitespace-nowrap">Date of Request</th>
               <th class="py-3 px-3 font-semibold whitespace-nowrap">Factory</th>
-              <th class="py-3 px-3 font-semibold min-w-[260px]">Item Name</th>
-              <th class="py-3 px-3 font-semibold min-w-[160px]">Purpose</th>
+              <th class="py-3 px-3 font-semibold min-w-[240px]">Item Name</th>
+              <th class="py-3 px-3 font-semibold whitespace-nowrap text-center">Qty</th>
+              <th class="py-3 px-3 font-semibold min-w-[160px]">Finish / Material</th>
+              <th class="py-3 px-3 font-semibold min-w-[150px]">Purpose</th>
               <th class="py-3 px-3 font-semibold min-w-[140px]">Sample Type</th>
               <th class="py-3 px-3 font-semibold whitespace-nowrap">Picked for Production</th>
               <th class="py-3 px-2 font-semibold text-center">Xóa</th>
@@ -2012,10 +2022,11 @@
             orderDate: r.orderDate || '',
             factory: r.factory || '',
             description: r.description || '',
+            finishMaterial: r.finishMaterial || '',
             purpose: r.purpose || '',
             sampleType: r.sampleType || '',
             pickedForProduction: r.pickedForProduction || '',
-            qty: Number(r.qty) || 1,
+            qty: Number(r.qty) || 0,
             source: r.source || 'json_restore'
           }));
           const restoredTimestamp = parsed?.lastUpdated || parsed?.exportedAt || new Date().toISOString();
@@ -2103,6 +2114,11 @@
 
       validItems.forEach((item) => {
         const skuPrefix = item.col1Type === 'SKU' && item.sku ? `[${item.sku}] ` : '';
+        const fmParts = state.mergeFinishMaterial
+          ? [item.finish].filter(Boolean)
+          : [item.finish, item.material].filter(Boolean);
+        const finishMaterialVal = fmParts.join(' / ');
+
         masterRecords.push({
           id: createId(),
           po: po,
@@ -2110,8 +2126,9 @@
           factory: factory,
           description: skuPrefix + (item.description || ''),
           qty: Number(item.qty) || 0,
+          finishMaterial: finishMaterialVal,
           purpose: item.purpose || '',
-          sampleType: item.purpose || '',
+          sampleType: '', // Để trống để người dùng tự điền tay
           pickedForProduction: 'No',
           source: 'app_form'
         });
@@ -2182,6 +2199,7 @@
             else if ((cell.includes('date of request') || cell.includes('order date') || cell.includes('order day') || cell === 'date') && colMap.orderDate === undefined) colMap.orderDate = cIdx;
             else if (cell.includes('factory') && colMap.factory === undefined) colMap.factory = cIdx;
             else if ((cell.includes('item name') || cell.includes('desc') || cell === 'item') && colMap.description === undefined) colMap.description = cIdx;
+            else if ((cell.includes('finish') || cell.includes('material')) && colMap.finishMaterial === undefined) colMap.finishMaterial = cIdx;
             else if (cell.includes('purpose') && colMap.purpose === undefined) colMap.purpose = cIdx;
             else if ((cell.includes('sample type') || cell === 'type') && colMap.sampleType === undefined) colMap.sampleType = cIdx;
             else if ((cell.includes('picked') || cell.includes('production')) && colMap.pickedForProduction === undefined) colMap.pickedForProduction = cIdx;
@@ -2201,6 +2219,7 @@
             let orderDateVal = colMap.orderDate !== undefined ? formatExcelDateCell(row[colMap.orderDate]) : '';
             let factoryVal = colMap.factory !== undefined ? String(row[colMap.factory] || '').trim() : '';
             const descVal = colMap.description !== undefined ? String(row[colMap.description] || '').trim() : '';
+            const fmVal = colMap.finishMaterial !== undefined ? String(row[colMap.finishMaterial] || '').trim() : '';
             const purposeVal = colMap.purpose !== undefined ? String(row[colMap.purpose] || '').trim() : '';
             const sampleTypeVal = colMap.sampleType !== undefined ? String(row[colMap.sampleType] || '').trim() : '';
             const pickedVal = colMap.pickedForProduction !== undefined ? String(row[colMap.pickedForProduction] || '').trim() : '';
@@ -2231,10 +2250,11 @@
               orderDate: orderDateVal,
               factory: factoryVal,
               description: descVal,
+              finishMaterial: fmVal,
               purpose: purposeVal,
               sampleType: sampleTypeVal,
               pickedForProduction: pickedVal,
-              qty: Number(qtyRaw) || 1,
+              qty: Number(qtyRaw) || 0,
               source: 'excel_import'
             });
           }
@@ -2282,10 +2302,11 @@
         orderDate: formatDateMMDDYYYY(getTodayISO()),
         factory: '',
         description: '',
+        qty: 1,
+        finishMaterial: '',
         purpose: '',
         sampleType: '',
         pickedForProduction: 'No',
-        qty: 1,
         source: 'manual'
       });
       saveMasterRecords();
@@ -2350,15 +2371,26 @@
     function resetMasterFilters() {
       const searchEl = document.getElementById('master-search-input');
       const facEl = document.getElementById('master-factory-filter');
+      const monthEl = document.getElementById('master-month-filter');
       const typeEl = document.getElementById('master-sampletype-filter');
       const pickedEl = document.getElementById('master-picked-filter');
       const sortEl = document.getElementById('master-sort-select');
       if (searchEl) searchEl.value = '';
       if (facEl) facEl.value = '';
+      if (monthEl) monthEl.value = '';
       if (typeEl) typeEl.value = '';
       if (pickedEl) pickedEl.value = '';
       if (sortEl) sortEl.value = 'default';
       renderMasterTable();
+    }
+
+    function getMonthKeyFromDate(dateStr) {
+      if (!dateStr) return '';
+      const parts = String(dateStr).split('/');
+      if (parts.length === 3) {
+        return `${parts[0].padStart(2, '0')}/${parts[2]}`;
+      }
+      return '';
     }
 
     function renderMasterDashboard() {
@@ -2371,6 +2403,20 @@
         const factories = [...new Set(masterRecords.map(r => r.factory).filter(Boolean))].sort();
         factorySelect.innerHTML = `<option value="">Tất cả Xưởng (Factory)</option>` +
           factories.map(f => `<option value="${escapeHtml(f)}" ${f === currentVal ? 'selected' : ''}>${escapeHtml(f)}</option>`).join('');
+      }
+
+      // Update Month dropdown options (MM/YYYY)
+      const monthSelect = document.getElementById('master-month-filter');
+      if (monthSelect) {
+        const currentMonth = monthSelect.value;
+        const months = [...new Set(masterRecords.map(r => getMonthKeyFromDate(r.orderDate)).filter(Boolean))]
+          .sort((a, b) => {
+            const [ma, ya] = a.split('/').map(Number);
+            const [mb, yb] = b.split('/').map(Number);
+            return (yb * 100 + mb) - (ya * 100 + ma);
+          });
+        monthSelect.innerHTML = `<option value="">Tất cả Tháng (Month)</option>` +
+          months.map(m => `<option value="${escapeHtml(m)}" ${m === currentMonth ? 'selected' : ''}>Tháng ${escapeHtml(m)}</option>`).join('');
       }
 
       // Update Sample Type dropdown options
@@ -2388,12 +2434,14 @@
     function getFilteredAndSortedMasterRecords() {
       const search = (document.getElementById('master-search-input')?.value || '').toLowerCase().trim();
       const factoryFilter = document.getElementById('master-factory-filter')?.value || '';
+      const monthFilter = document.getElementById('master-month-filter')?.value || '';
       const sampleTypeFilter = document.getElementById('master-sampletype-filter')?.value || '';
       const pickedFilter = document.getElementById('master-picked-filter')?.value || '';
       const sortMode = document.getElementById('master-sort-select')?.value || 'default';
 
       let list = masterRecords.filter(r => {
         if (factoryFilter && r.factory !== factoryFilter) return false;
+        if (monthFilter && getMonthKeyFromDate(r.orderDate) !== monthFilter) return false;
         if (sampleTypeFilter && (r.sampleType || '') !== sampleTypeFilter) return false;
         if (pickedFilter) {
           const isYes = /^(yes|true|1|picked|x)$/i.test(String(r.pickedForProduction || '').trim());
@@ -2401,7 +2449,7 @@
           if (pickedFilter === 'No' && isYes) return false;
         }
         if (search) {
-          const hay = `${r.po} ${r.orderDate} ${r.factory} ${r.description} ${r.purpose} ${r.sampleType || ''} ${r.pickedForProduction || ''}`.toLowerCase();
+          const hay = `${r.po} ${r.orderDate} ${r.factory} ${r.description} ${r.finishMaterial || ''} ${r.purpose} ${r.sampleType || ''} ${r.pickedForProduction || ''}`.toLowerCase();
           if (!hay.includes(search)) return false;
         }
         return true;
@@ -2452,8 +2500,8 @@
       if (filtered.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="8" class="py-10 text-center text-slate-400">
-              Chưa có dữ liệu khớp bộ lọc. Hãy bấm <b>"Nạp / Cập nhật từ file Excel (.xlsx)"</b> hoặc tạo Sample Order rồi bấm <b>"Lưu vào Master DB"</b>.
+            <td colspan="10" class="py-10 text-center text-slate-400">
+              Chưa có dữ liệu khớp bộ lọc. Hãy bấm <b>"Nạp Excel (.xlsx)"</b> hoặc tạo Sample Order rồi bấm <b>"Lưu vào Master DB"</b>.
             </td>
           </tr>
         `;
@@ -2477,7 +2525,15 @@
             </td>
             <td class="p-2">
               <input type="text" value="${escapeHtml(r.description)}" onchange="updateMasterCell('${r.id}', 'description', this.value)"
-                class="w-full min-w-[240px] px-2 py-1 bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-blue-400 rounded" />
+                class="w-full min-w-[220px] px-2 py-1 bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-blue-400 rounded" />
+            </td>
+            <td class="p-2 text-center">
+              <input type="number" min="0" value="${escapeHtml(r.qty !== undefined && r.qty !== null ? r.qty : '')}" onchange="updateMasterCell('${r.id}', 'qty', this.value)"
+                class="w-16 px-2 py-1 text-center font-semibold text-red-600 bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-blue-400 rounded" />
+            </td>
+            <td class="p-2">
+              <input type="text" value="${escapeHtml(r.finishMaterial || '')}" onchange="updateMasterCell('${r.id}', 'finishMaterial', this.value)"
+                class="w-full min-w-[150px] px-2 py-1 bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-blue-400 rounded" />
             </td>
             <td class="p-2">
               <input type="text" value="${escapeHtml(r.purpose)}" onchange="updateMasterCell('${r.id}', 'purpose', this.value)"
@@ -2485,11 +2541,12 @@
             </td>
             <td class="p-2">
               <input type="text" value="${escapeHtml(r.sampleType || '')}" onchange="updateMasterCell('${r.id}', 'sampleType', this.value)"
+                placeholder="Điền tay..."
                 class="w-full min-w-[130px] px-2 py-1 bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-blue-400 rounded" />
             </td>
             <td class="p-2">
               <input type="text" value="${escapeHtml(r.pickedForProduction || '')}" onchange="updateMasterCell('${r.id}', 'pickedForProduction', this.value)"
-                class="w-32 px-2 py-1 text-center font-medium bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-blue-400 rounded" />
+                class="w-28 px-2 py-1 text-center font-medium bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-blue-400 rounded" />
             </td>
             <td class="p-2 text-center">
               <button type="button" onclick="deleteMasterRow('${r.id}')" class="p-1 text-slate-400 hover:text-red-600 rounded transition cursor-pointer" title="Xóa dòng">
@@ -2536,9 +2593,11 @@
           { header: 'Order no.', key: 'po', width: 16 },
           { header: 'Date of Request', key: 'orderDate', width: 18 },
           { header: 'Factory', key: 'factory', width: 14 },
-          { header: 'Item Name', key: 'description', width: 48 },
-          { header: 'Purpose', key: 'purpose', width: 26 },
-          { header: 'Sample Type', key: 'sampleType', width: 22 },
+          { header: 'Item Name', key: 'description', width: 44 },
+          { header: 'Qty', key: 'qty', width: 10 },
+          { header: 'Finish / Material', key: 'finishMaterial', width: 28 },
+          { header: 'Purpose', key: 'purpose', width: 24 },
+          { header: 'Sample Type', key: 'sampleType', width: 20 },
           { header: 'Picked for Production', key: 'pickedForProduction', width: 22 }
         ];
 
@@ -2557,6 +2616,8 @@
             orderDate: rec.orderDate,
             factory: rec.factory,
             description: rec.description,
+            qty: rec.qty !== undefined && rec.qty !== null ? rec.qty : '',
+            finishMaterial: rec.finishMaterial || '',
             purpose: rec.purpose,
             sampleType: rec.sampleType || '',
             pickedForProduction: rec.pickedForProduction || ''
@@ -2566,11 +2627,11 @@
             cell.font = {
               name: 'Arial',
               size: 10,
-              bold: colNumber === 1,
+              bold: colNumber === 1 || colNumber === 5,
               color: { argb: 'FF0F172A' }
             };
             cell.alignment = {
-              horizontal: [1, 2, 3, 7].includes(colNumber) ? 'center' : 'left',
+              horizontal: [1, 2, 3, 5, 9].includes(colNumber) ? 'center' : 'left',
               vertical: 'middle',
               wrapText: true
             };
@@ -3085,9 +3146,11 @@
           { header: 'Order no.', key: 'po', width: 16 },
           { header: 'Date of Request', key: 'orderDate', width: 18 },
           { header: 'Factory', key: 'factory', width: 14 },
-          { header: 'Item Name', key: 'description', width: 48 },
-          { header: 'Purpose', key: 'purpose', width: 26 },
-          { header: 'Sample Type', key: 'sampleType', width: 22 },
+          { header: 'Item Name', key: 'description', width: 44 },
+          { header: 'Qty', key: 'qty', width: 10 },
+          { header: 'Finish / Material', key: 'finishMaterial', width: 28 },
+          { header: 'Purpose', key: 'purpose', width: 24 },
+          { header: 'Sample Type', key: 'sampleType', width: 20 },
           { header: 'Picked for Production', key: 'pickedForProduction', width: 22 }
         ];
         const dHeader = dataWs.getRow(1);
@@ -3104,14 +3167,16 @@
             orderDate: rec.orderDate,
             factory: rec.factory,
             description: rec.description,
+            qty: rec.qty !== undefined && rec.qty !== null ? rec.qty : '',
+            finishMaterial: rec.finishMaterial || '',
             purpose: rec.purpose,
             sampleType: rec.sampleType || '',
             pickedForProduction: rec.pickedForProduction || ''
           });
           r.height = 23;
           r.eachCell((cell, colNumber) => {
-            cell.font = { name: 'Arial', size: 10, bold: colNumber === 1 };
-            cell.alignment = { horizontal: [1, 2, 3, 7].includes(colNumber) ? 'center' : 'left', vertical: 'middle', wrapText: true };
+            cell.font = { name: 'Arial', size: 10, bold: colNumber === 1 || colNumber === 5 };
+            cell.alignment = { horizontal: [1, 2, 3, 5, 9].includes(colNumber) ? 'center' : 'left', vertical: 'middle', wrapText: true };
             cell.border = thinBorder;
           });
         });
